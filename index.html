@@ -1236,7 +1236,7 @@ const BED={id:'bed',kind:'box',name:'Кровать',w:120,d:200,h:45,elev:0,col
 // готовые расстановки: mine прислал хозяин комнаты, tips — она же с поправленным столом (180 × 100, глубина 60)
 const LAYOUTS={
   mine:[SHKAF,{id:'desk',kind:'desk',name:'Угловой стол',L1:165,L2:102,D:49,mirror:false,x:51,z:-242.5,rot:1},BED],
-  tips:[SHKAF,{id:'desk',kind:'desk',name:'Угловой стол',L1:180,L2:100,D:60,mirror:false,x:50,z:-235,rot:1},BED]
+  tips:[SHKAF,{id:'desk',kind:'desk',name:'Угловой стол',L1:180,L2:100,D:60,mirror:false,x:50,z:-235,rot:1},Object.assign({},BED,{w:90,x:231})]
 };
 const DEFAULTS=LAYOUTS.tips;
 const PRESETS=[
