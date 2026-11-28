@@ -62,6 +62,8 @@ input[type=checkbox]{width:18px;height:18px;padding:0;accent-color:var(--accent)
 textarea{width:100%;resize:vertical;font:12.5px/1.4 var(--num)}
 .btn{font:600 14px/1 var(--ui);color:var(--on-accent);background:var(--accent);border:1px solid var(--accent);border-radius:7px;padding:10px 14px;cursor:pointer}
 .btn.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+.btn:disabled{opacity:.45;cursor:default}
+.grid3 .btn{padding:10px 4px}
 .f{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--muted);min-width:0}
 .f input,.f select{width:100%}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
@@ -128,6 +130,12 @@ THE SOFTWARE.
       <div class="stage" id="stage">
         <canvas id="c" aria-label="3D-модель"></canvas>
         <p class="msg" id="msg" hidden></p>
+      </div>
+      <div class="row" id="dragRow" hidden>
+        <div class="seg" role="group" aria-label="Как двигать деталь мышкой">
+          <button type="button" id="dm-floor" class="on" aria-pressed="true">Тянуть по полу</button>
+          <button type="button" id="dm-up" aria-pressed="false">Тянуть вверх-вниз</button>
+        </div>
       </div>
       <p class="hint" id="hint"></p>
     </div>
@@ -198,8 +206,10 @@ THE SOFTWARE.
 
       <section class="card">
         <h2>Весь стол</h2>
+        <label class="check" for="snapOn"><input type="checkbox" id="snapOn" checked> Детали прилипают друг к другу</label>
         <label class="check" for="ghosts"><input type="checkbox" id="ghosts" checked> Показывать мониторы для примерки</label>
         <div class="row">
+          <button type="button" class="btn" id="pundo" disabled>Отменить последнее</button>
           <button type="button" class="btn ghost" id="pmirror">Отразить стол</button>
           <button type="button" class="btn ghost" id="pdesign">Вернуть стол с чертежа</button>
         </div>
@@ -1308,7 +1318,7 @@ const THK=[1,1.6,1.8,2.2,2.5];
 const PLIM={len:[1,400],l:[2,300],w:[2,300],L1:[40,360],L2:[0,300],D:[20,150],x:[-200,500],y:[0,250],z:[-200,500]};
 const STEEL='#2a2d31', OAK='#b98a5a';
 const HINT_ROOM='Мебель двигай мышкой или пальцем, стрелки двигают по 1 см. Пустое место крутит вид, колесо приближает.';
-const HINT_DESK='Деталь двигай мышкой, она прилипает к соседним. Стрелки двигают на 1 см, PageUp и PageDown поднимают и опускают, с Shift шаг 10 см.';
+const HINT_DESK='Нажми на деталь и тяни, она прилипает к соседним. Простой клик деталь не сдвигает. С зажатым Shift деталь едет вверх-вниз. Стрелки двигают на 1 см, Ctrl+Z отменяет.';
 
 const $=function(id){return document.getElementById(id);};
 const esc=function(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});};
@@ -1508,14 +1518,74 @@ function rebuildParts(){
   ghostG=ghosts(0,0);deskRoot.add(ghostG);
   updatePSel();renderPList();renderCut();requestRender();
 }
-function snapPart(p){
-  const s=psize(p);let bx=1.6,bz=1.6,nx=p.x,nz=p.z;
+// ---------- прилипание, повороты, отмена ----------
+// деталь цепляется за грани соседних деталей (ближе 3,5 см) и держится, пока мышку не уведут дальше 7 см
+const SNAP=3.5, HOLD=7, NEAR=8;
+let snapOn=true, dragUp=false, nstep=1, hist=[], lastSaved='';
+function snapAxis(p,ax,last){
+  const s=psize(p),S={x:s.sx,y:s.sy,z:s.sz},o=ax==='x'?['y','z']:ax==='y'?['x','z']:['x','y'];
+  let best=HOLD,val=null;
+  const face=function(a){[p[ax],p[ax]+S[ax]].forEach(function(m){const d=a-m;if(Math.abs(d)<best){best=Math.abs(d);val=p[ax]+d;}});};
   parts.forEach(function(q){
-    if(q===p)return;const t=psize(q);
-    [q.x,q.x+t.sx].forEach(function(a){[p.x,p.x+s.sx].forEach(function(m){const d=a-m;if(Math.abs(d)<bx){bx=Math.abs(d);nx=p.x+d;}});});
-    [q.z,q.z+t.sz].forEach(function(a){[p.z,p.z+s.sz].forEach(function(m){const d=a-m;if(Math.abs(d)<bz){bz=Math.abs(d);nz=p.z+d;}});});
+    if(q===p)return;const t=psize(q),T={x:t.sx,y:t.sy,z:t.sz};
+    for(let i=0;i<2;i++){const k=o[i];if(p[k]>q[k]+T[k]+NEAR||p[k]+S[k]<q[k]-NEAR)return;}
+    face(q[ax]);face(q[ax]+T[ax]);
   });
-  p.x=num(nx,PLIM.x[0],PLIM.x[1],p.x);p.z=num(nz,PLIM.z[0],PLIM.z[1],p.z);
+  if(ax!=='x')face(0);            // пол и стена тоже держат
+  if(val===null)return null;
+  return best<SNAP||(typeof last==='number'&&Math.abs(val-last)<0.01)?val:null;
+}
+function rects(p){
+  if(p.k==='ltop'){const L2=Math.max(p.L2,p.D);
+    return [[p.x,p.z,p.x+p.L1,p.z+p.D],[p.mirror?p.x:p.x+p.L1-p.D,p.z,p.mirror?p.x+p.D:p.x+p.L1,p.z+L2]];}
+  const s=psize(p);return [[p.x,p.z,p.x+s.sx,p.z+s.sz]];
+}
+function over(p,q){
+  const A=rects(p),B=rects(q);
+  for(let i=0;i<A.length;i++)for(let j=0;j<B.length;j++){const a=A[i],b=B[j];
+    if(a[0]<b[2]-0.05&&a[2]>b[0]+0.05&&a[1]<b[3]-0.05&&a[3]>b[1]+0.05)return true;}
+  return false;
+}
+// опустить деталь на то, что под ней (или на пол), либо поднять до того, что над ней
+function dropPart(p,up){
+  const s=psize(p);let y=up?null:0;
+  parts.forEach(function(q){
+    if(q===p||!over(p,q))return;const t=psize(q);
+    if(up){if(q.y>=p.y+s.sy-0.05){const c=q.y-s.sy;if(y===null||c<y)y=c;}}
+    else if(q.y+t.sy<=p.y+0.05)y=Math.max(y,q.y+t.sy);
+  });
+  if(y!==null)p.y=num(y,PLIM.y[0],PLIM.y[1],p.y);
+}
+// поворот на 90° вокруг вертикали: середина детали остается на месте
+function rotatePart(p){
+  const s0=psize(p),cx=p.x+s0.sx/2,cz=p.z+s0.sz/2;
+  if(p.k==='tube'){if(p.dir==='x')p.dir='z';else if(p.dir==='z')p.dir='x';else p.flip=!p.flip;}
+  else if(p.k==='panel'){if(p.o==='h'){const t=p.l;p.l=p.w;p.w=t;}else p.o=p.o==='vx'?'vz':'vx';}
+  else return;
+  const s1=psize(p);p.x=Math.round((cx-s1.sx/2)*2)/2;p.z=Math.round((cz-s1.sz/2)*2)/2;
+}
+// положить или поставить стоя: низ и середина остаются на месте
+function tiltPart(p){
+  const s0=psize(p),cx=p.x+s0.sx/2,cz=p.z+s0.sz/2;
+  if(p.k==='panel')p.o=p.o==='h'?'vx':'h';
+  else if(p.k==='tube')p.dir=p.dir==='y'?'x':'y';
+  else return;
+  const s1=psize(p);p.x=Math.round((cx-s1.sx/2)*2)/2;p.z=Math.round((cz-s1.sz/2)*2)/2;
+}
+function commitParts(){
+  const now=JSON.stringify(parts);
+  if(now!==lastSaved){if(lastSaved){hist.push(lastSaved);if(hist.length>40)hist.shift();}lastSaved=now;saveParts();}
+  $('pundo').disabled=!hist.length;
+}
+function undo(){
+  if(!hist.length)return;
+  let a=null;try{a=JSON.parse(hist.pop());}catch(e){}
+  if(Array.isArray(a)){
+    parts=a.map(cleanPart).filter(Boolean);lastSaved=JSON.stringify(parts);
+    if(!partById(selPart))selPart=null;
+    saveParts();rebuildParts();renderPSel();
+  }
+  $('pundo').disabled=!hist.length;
 }
 function ptext(p){
   if(p.k==='tube')return p.s.replace('x','×')+' · '+fmt(p.len);
@@ -1576,18 +1646,28 @@ function renderPSel(){
   }else{
     h+='<div class="grid">'+pfield('L1','Длина вдоль стены',p.L1,NUMH)+pfield('L2','Длина крыла',p.L2,NUMH)+pfield('D','Глубина',p.D,NUMH)+opt('t','Толщина, мм',thk,p.t)+'</div>';
   }
-  h+='<p class="small">Где стоит деталь: ее левый задний нижний угол.</p><div class="grid3">'+
-     pfield('x','Вдоль стены',p.x,NUMH)+pfield('z','От стены',p.z,NUMH)+pfield('y','От пола',p.y,NUMH)+'</div><div class="row">'+
+  h+='<div class="row">'+
+     (p.k!=='ltop'?'<button type="button" class="btn" data-pact="rot" id="pb-rot">Повернуть</button><button type="button" class="btn" data-pact="tilt" id="pb-tilt">'+
+       ((p.k==='panel'?p.o==='h':p.dir!=='y')?'Поставить стоя':'Положить')+'</button>':'')+
      (p.k==='tube'&&SEC[p.s][0]!==SEC[p.s][1]?'<button type="button" class="btn ghost" data-pact="flip" id="pb-flip">Повернуть сечение</button>':'')+
-     (p.k==='ltop'?'<button type="button" class="btn ghost" data-pact="lmir" id="pb-lmir">Крыло на другую сторону</button>':'')+
-     '<button type="button" class="btn" data-pact="dup" id="pb-dup">Дублировать</button><button type="button" class="btn ghost" data-pact="del" id="pb-del">Удалить</button></div>';
+     (p.k==='ltop'?'<button type="button" class="btn ghost" data-pact="lmir" id="pb-lmir">Крыло на другую сторону</button>':'')+'</div>'+
+     '<p class="small">Где стоит деталь: ее левый задний нижний угол.</p><div class="grid3">'+
+     pfield('x','Вдоль стены',p.x,NUMH)+pfield('z','От стены',p.z,NUMH)+pfield('y','От пола',p.y,NUMH)+'</div>'+
+     '<p class="small">Подвинуть точно, кнопками</p><div class="row"><select id="pf-step" aria-label="Шаг сдвига">'+
+     [[0.5,'шаг 0,5 см'],[1,'шаг 1 см'],[5,'шаг 5 см'],[10,'шаг 10 см']].map(function(o){
+       return '<option value="'+o[0]+'"'+(o[0]===nstep?' selected':'')+'>'+o[1]+'</option>';}).join('')+'</select></div>'+
+     '<div class="grid3">'+[['x-','← влево'],['z-','к стене'],['y+','выше'],['x+','вправо →'],['z+','от стены'],['y-','ниже']].map(function(o){
+       return '<button type="button" class="btn ghost" data-nud="'+o[0]+'" id="pn-'+o[0].replace('+','p').replace('-','m')+'">'+o[1]+'</button>';}).join('')+'</div>'+
+     '<div class="row"><button type="button" class="btn ghost" data-pact="drop" id="pb-drop">Опустить до опоры</button>'+
+     '<button type="button" class="btn ghost" data-pact="raise" id="pb-raise">Поднять до упора</button></div>'+
+     '<div class="row"><button type="button" class="btn" data-pact="dup" id="pb-dup">Дублировать</button><button type="button" class="btn ghost" data-pact="del" id="pb-del">Удалить</button></div>';
   $('psel').innerHTML=h;
 }
 function syncPos(p){['x','y','z'].forEach(function(k){const i=$('pf-'+k);if(i&&document.activeElement!==i)i.value=String(Math.round(p[k]*10)/10);});}
 function selectPart(id){selPart=partById(id)?id:null;renderPList();renderPSel();updatePSel();requestRender();}
 function addPart(d){
   const bb=bbox(),p=cleanPart(Object.assign({id:'p'+Date.now().toString(36)+Math.floor(Math.random()*1296).toString(36),x:40,y:0,z:Math.min(bb.z1+15,280)},d));
-  parts.push(p);saveParts();rebuildParts();selectPart(p.id);
+  parts.push(p);commitParts();rebuildParts();selectPart(p.id);
 }
 
 // ---------- мебель в комнате ----------
@@ -1788,27 +1868,51 @@ canvas.addEventListener('pointerdown',function(e){
     const hits=ray.intersectObjects(Array.from(pmesh.values()),false);if(!hits.length)return;
     const p=partById(hits[0].object.userData.pid);if(!p)return;
     down.hit=true;if(selPart!==p.id)selectPart(p.id);
-    dragPlane.constant=-hits[0].point.y;
-    drag={part:p,dx:p.x-hits[0].point.x,dz:p.z-hits[0].point.z,pid:e.pointerId,moved:false};
+    drag={part:p,pid:e.pointerId,moved:false,pt:hits[0].point.clone(),vert:dragUp||e.shiftKey,lx:null,ly:null,lz:null};
   }else{
     const pk=pickItem();if(!pk)return;
     const it=items.get(pk.id);if(!it)return;
     down.hit=true;if(selId!==it.id)select(it.id);
-    dragPlane.constant=-pk.point.y;
-    drag={it:it,dx:it.x-pk.point.x,dz:it.z-pk.point.z,pid:e.pointerId,moved:false};
+    drag={it:it,pid:e.pointerId,moved:false,pt:pk.point.clone(),vert:false};
   }
   if(controls)controls.enabled=false;
   try{canvas.setPointerCapture(e.pointerId);}catch(err){}
   canvas.style.cursor='grabbing';
 },true);
+// предмет трогается с места только после заметного движения мышки, чтобы простой клик его не сдвигал
+const vPlane=new THREE.Plane(), camDir=new THREE.Vector3();
+function startDrag(){
+  const d=drag,o=d.part||d.it;
+  if(d.vert){
+    camera.getWorldDirection(camDir);camDir.y=0;
+    if(camDir.lengthSq()<1e-4)d.vert=false;else vPlane.setFromNormalAndCoplanarPoint(camDir.normalize(),d.pt);
+  }
+  if(d.vert){if(!ray.ray.intersectPlane(vPlane,hitP))return false;d.dy=o.y-hitP.y;}
+  else{dragPlane.constant=-d.pt.y;if(!ray.ray.intersectPlane(dragPlane,hitP))return false;d.dx=o.x-hitP.x;d.dz=o.z-hitP.z;}
+  d.moved=true;return true;
+}
 canvas.addEventListener('pointermove',function(e){
   if(!drag||e.pointerId!==drag.pid)return;
-  aim(e);if(!ray.ray.intersectPlane(dragPlane,hitP))return;
-  drag.moved=true;
+  aim(e);
+  if(!drag.moved){if(!down||Math.hypot(e.clientX-down.x,e.clientY-down.y)<6||!startDrag())return;}
   if(drag.part){
-    const p=drag.part;p.x=Math.round((hitP.x+drag.dx)*2)/2;p.z=Math.round((hitP.z+drag.dz)*2)/2;
-    snapPart(p);placePart(p);updatePSel();syncPos(p);
-  }else{drag.it.x=hitP.x+drag.dx;drag.it.z=hitP.z+drag.dz;place(drag.it);updateSel();}
+    const p=drag.part,r=function(v){return Math.round(v*2)/2;};
+    if(drag.vert){
+      if(!ray.ray.intersectPlane(vPlane,hitP))return;
+      p.y=r(hitP.y+drag.dy);
+      if(snapOn){const n=snapAxis(p,'y',drag.ly);if(n!==null)p.y=n;drag.ly=n;}
+      p.y=num(p.y,PLIM.y[0],PLIM.y[1],0);
+    }else{
+      if(!ray.ray.intersectPlane(dragPlane,hitP))return;
+      p.x=r(hitP.x+drag.dx);p.z=r(hitP.z+drag.dz);
+      if(snapOn){let n=snapAxis(p,'x',drag.lx);if(n!==null)p.x=n;drag.lx=n;n=snapAxis(p,'z',drag.lz);if(n!==null)p.z=n;drag.lz=n;}
+      p.x=num(p.x,PLIM.x[0],PLIM.x[1],0);p.z=num(p.z,PLIM.z[0],PLIM.z[1],0);
+    }
+    placePart(p);updatePSel();syncPos(p);
+  }else{
+    if(!ray.ray.intersectPlane(dragPlane,hitP))return;
+    drag.it.x=hitP.x+drag.dx;drag.it.z=hitP.z+drag.dz;place(drag.it);updateSel();
+  }
   requestRender();
 });
 function endDrag(e){
@@ -1816,7 +1920,7 @@ function endDrag(e){
     const d=drag;drag=null;
     try{canvas.releasePointerCapture(e.pointerId);}catch(err){}
     if(controls)controls.enabled=true;canvas.style.cursor='grab';
-    if(d.moved){if(d.part){saveParts();rebuildParts();}else commit(d.it);}
+    if(d.moved){if(d.part){commitParts();rebuildParts();}else commit(d.it);}
   }else if(down&&!down.hit&&Math.hypot(e.clientX-down.x,e.clientY-down.y)<5){if(mode==='desk')selectPart(null);else select(null);}
   down=null;
 }
@@ -1824,6 +1928,7 @@ canvas.addEventListener('pointerup',endDrag);
 canvas.addEventListener('pointercancel',endDrag);
 window.addEventListener('keydown',function(e){
   const t=e.target;if(t&&/^(INPUT|SELECT|TEXTAREA)$/.test(t.tagName))return;
+  if((e.ctrlKey||e.metaKey)&&e.code==='KeyZ'&&mode==='desk'){e.preventDefault();undo();return;}
   const k={ArrowLeft:[-1,0,0],ArrowRight:[1,0,0],ArrowUp:[0,0,-1],ArrowDown:[0,0,1],PageUp:[0,1,0],PageDown:[0,-1,0]}[e.key];if(!k)return;
   const s=e.shiftKey?10:1;
   if(mode==='desk'){
@@ -1831,7 +1936,7 @@ window.addEventListener('keydown',function(e){
     e.preventDefault();
     p.x=num(p.x+k[0]*s,PLIM.x[0],PLIM.x[1],p.x);p.y=num(p.y+k[1]*s,PLIM.y[0],PLIM.y[1],p.y);p.z=num(p.z+k[2]*s,PLIM.z[0],PLIM.z[1],p.z);
     placePart(p);updatePSel();syncPos(p);requestRender();
-    clearTimeout(keyTimer);keyTimer=setTimeout(function(){saveParts();rebuildParts();},500);
+    clearTimeout(keyTimer);keyTimer=setTimeout(function(){commitParts();rebuildParts();},500);
   }else{
     const it=items.get(selId);if(!it||k[1])return;
     e.preventDefault();
@@ -1882,7 +1987,7 @@ function setMode(m){
   $('roomSide').hidden=m!=='room';$('deskSide').hidden=m!=='desk';
   ['room','desk'].forEach(function(n){const b=$('m-'+n);b.classList.toggle('on',n===m);b.setAttribute('aria-pressed',String(n===m));});
   $('vdesk').textContent=m==='room'?'На стол':'Спереди';
-  $('hint').textContent=m==='room'?HINT_ROOM:HINT_DESK;
+  $('hint').textContent=m==='room'?HINT_ROOM:HINT_DESK;$('dragRow').hidden=m!=='desk';
   if(m==='room'){items.forEach(function(it){if(it.kind==='desk')upsert(it);});renderList();renderSel();updateSel();}
   else{rebuildParts();renderPSel();}
   setView('3d');
@@ -1927,6 +2032,7 @@ $('plist').addEventListener('click',function(e){const b=e.target.closest('button
 $('addTube').addEventListener('click',function(){addPart({k:'tube',n:'Труба',s:'40x20',dir:'x',len:60});});
 $('addPanel').addEventListener('click',function(){addPart({k:'panel',n:'Панель',t:1.6,o:'h',l:60,w:30});});
 $('psel').addEventListener('change',function(e){
+  if(e.target.id==='pf-step'){nstep=Number(e.target.value)||1;return;}
   const f=e.target.dataset.pf, p=partById(selPart);if(!f||!p)return;
   const v=e.target.value;
   if(f==='n')p.n=(v.trim()||'Деталь').slice(0,40);
@@ -1936,29 +2042,47 @@ $('psel').addEventListener('change',function(e){
   else if(f==='t'){if(THK.indexOf(Number(v))>=0)p.t=Number(v);}
   else if(PLIM[f]){const raw=String(v).replace(',','.').trim();if(raw!=='')p[f]=num(raw,PLIM[f][0],PLIM[f][1],p[f]);}
   if(p.k==='ltop')p.D=Math.min(p.D,p.L1);
-  saveParts();rebuildParts();renderPSel();
+  commitParts();rebuildParts();renderPSel();
 });
 $('psel').addEventListener('click',function(e){
-  const b=e.target.closest('button[data-pact]'), p=partById(selPart);if(!b||!p)return;
+  const p=partById(selPart);if(!p)return;
+  const nb=e.target.closest('button[data-nud]');
+  if(nb){
+    const ax=nb.dataset.nud.charAt(0), sg=nb.dataset.nud.charAt(1)==='+'?1:-1;
+    p[ax]=num(p[ax]+sg*nstep,PLIM[ax][0],PLIM[ax][1],p[ax]);
+    commitParts();rebuildParts();syncPos(p);return;
+  }
+  const b=e.target.closest('button[data-pact]');if(!b)return;
   const a=b.dataset.pact;
-  if(a==='del'){parts=parts.filter(function(q){return q!==p;});selPart=null;saveParts();rebuildParts();renderPSel();return;}
-  if(a==='dup'){addPart(Object.assign({},p,{id:null,n:p.n,x:p.x+6,z:p.z+6}));return;}
-  if(a==='flip')p.flip=!p.flip;else if(a==='lmir')p.mirror=!p.mirror;
-  saveParts();rebuildParts();renderPSel();
+  if(a==='del'){parts=parts.filter(function(q){return q!==p;});selPart=null;commitParts();rebuildParts();renderPSel();return;}
+  if(a==='dup'){addPart(Object.assign({},p,{id:null,x:p.x+6,z:p.z+6}));return;}
+  if(a==='flip')p.flip=!p.flip;
+  else if(a==='lmir')p.mirror=!p.mirror;
+  else if(a==='rot')rotatePart(p);
+  else if(a==='tilt')tiltPart(p);
+  else if(a==='drop')dropPart(p,false);
+  else if(a==='raise')dropPart(p,true);
+  commitParts();rebuildParts();renderPSel();
 });
+$('snapOn').addEventListener('change',function(){snapOn=$('snapOn').checked;});
+$('pundo').addEventListener('click',undo);
+['floor','up'].forEach(function(n){$('dm-'+n).addEventListener('click',function(){
+  dragUp=n==='up';
+  ['floor','up'].forEach(function(k){const b=$('dm-'+k),on=(k==='up')===dragUp;b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on));});
+});});
 $('cutCopy').addEventListener('click',function(){copyText(cutText(),$('cutCopy'),$('cutOut'),'Скопировать список');});
 $('ghosts').addEventListener('change',function(){showGhosts=$('ghosts').checked;rebuildParts();});
 $('pmirror').addEventListener('click',function(){
   const bb=bbox();
   parts.forEach(function(p){const s=psize(p);p.x=bb.x0+bb.x1-(p.x+s.sx);if(p.k==='ltop')p.mirror=!p.mirror;});
-  saveParts();rebuildParts();renderPSel();
+  commitParts();rebuildParts();renderPSel();
 });
 let armed=0;
 $('pdesign').addEventListener('click',function(){
   const b=$('pdesign');
   if(armed&&Date.now()-armed<4000){
     armed=0;b.textContent='Вернуть стол с чертежа';
-    parts=design().map(cleanPart);selPart=null;saveParts();rebuildParts();renderPSel();setView(view);return;
+    parts=design().map(cleanPart);selPart=null;commitParts();rebuildParts();renderPSel();setView(view);return;
   }
   armed=Date.now();b.textContent='Нажми еще раз: твои правки сотрутся';
   setTimeout(function(){if(armed&&Date.now()-armed>=3900){armed=0;b.textContent='Вернуть стол с чертежа';}},4000);
@@ -1974,7 +2098,7 @@ function theme(){
   try{renderer.setClearColor(new THREE.Color(c),1);}catch(e){}
   requestRender();
 }
-parts=loadParts();
+parts=loadParts();lastSaved=JSON.stringify(parts);
 resize();setMode('room');theme();
 // если видеокарта на секунду «отвалилась», после возврата рисуем сцену заново
 canvas.addEventListener('webglcontextrestored',function(){theme();requestRender();});
