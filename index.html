@@ -134,6 +134,15 @@ THE SOFTWARE.
         <div id="sel" class="card" style="border:0;padding:0"></div>
       </section>
 
+      <section class="card">
+        <h2>Готовые расстановки</h2>
+        <p class="small">Кнопка заменит то, что сейчас стоит на плане.</p>
+        <div class="row">
+          <button type="button" class="btn" id="lay-tips">С правками Claude</button>
+          <button type="button" class="btn ghost" id="lay-mine">Как ты расставил</button>
+        </div>
+      </section>
+
       <section class="card" id="localCard" hidden>
         <h2>Показать Claude</h2>
         <p class="small">Здесь расстановка хранится только в этом браузере. Скопируй ее и вставь в чат.</p>
@@ -147,7 +156,8 @@ THE SOFTWARE.
           <li>Окно: ширина 140 см, подоконник на высоте 85 см.</li>
           <li>Батарея: высота 55 см. Длина нарисована 179 см, от 52 см слева до 45 см справа.</li>
           <li>Дверь: 10 см от левого угла.</li>
-          <li>Высота шкафа, длина крыла и глубина стола поставлены наугад. Их можно поменять в карточке предмета.</li>
+          <li>Высота шкафа поставлена наугад. Ее можно поменять в карточке шкафа.</li>
+          <li>Мониторы 34 и 24 дюйма нарисованы на кронштейнах, в 10 см от стены.</li>
         </ul>
       </section>
     </aside>
@@ -1220,11 +1230,15 @@ const WIN={w:140,h:140,sill:85};                   // окно (размеров
 const RAD={x0:52,x1:W-45,y0:12,y1:67,dep:18};      // батарея с трубами
 const DOOR={x0:10,w:80,h:205};
 const TOP=2.5, ALEX={w:36,d:58,h:70}, TUBE=4, INS=3;
-const LS='room-plan-local-v1';
-const DEFAULTS=[
-  {id:'wardrobe',kind:'box',name:'Шкаф',w:176,d:60,h:220,elev:0,color:'#a7b0b8',x:188,z:-30,rot:0},
-  {id:'desk',kind:'desk',name:'Угловой стол',L1:180,L2:120,D:60,mirror:false,x:186,z:-282,rot:0}
-];
+const LS='room-plan-local-v2';
+const SHKAF={id:'wardrobe',kind:'box',name:'Шкаф',w:176,d:60,h:220,elev:0,color:'#a7b0b8',x:188,z:-30,rot:0};
+const BED={id:'bed',kind:'box',name:'Кровать',w:120,d:200,h:45,elev:0,color:'#8fa6bf',x:216,z:-225,rot:0};
+// готовые расстановки: mine прислал хозяин комнаты, tips — она же с поправленным столом (180 × 100, глубина 60)
+const LAYOUTS={
+  mine:[SHKAF,{id:'desk',kind:'desk',name:'Угловой стол',L1:165,L2:102,D:49,mirror:false,x:51,z:-242.5,rot:1},BED],
+  tips:[SHKAF,{id:'desk',kind:'desk',name:'Угловой стол',L1:180,L2:100,D:60,mirror:false,x:50,z:-235,rot:1},BED]
+};
+const DEFAULTS=LAYOUTS.tips;
 const PRESETS=[
   ['Кровать 200×90','Кровать',{w:90,d:200,h:45,color:'#8fa6bf'}],
   ['Кровать 200×140','Кровать',{w:140,d:200,h:45,color:'#8fa6bf'}],
@@ -1372,12 +1386,25 @@ function buildDesk(g,it){
     part(L1-D+b,L1-b,vEnd-TUBE,vEnd,y0,yF,steel,true);
   }
   [[a,a],[a,D-b],[L1-b,a]].forEach(function(p){part(p[0],p[0]+TUBE,p[1],p[1]+TUBE,0,y0,steel,true);});
+  // мониторы на кронштейнах: 34 дюйма (82 × 37 см) напротив сидящего и 24 дюйма (54 × 32 см) сбоку под углом 30°
+  let topY=yF+TOP;
+  if(L1-D>=90){
+    const uc=(L1-D)/2, dark='#1b1e23', cy=yF+TOP+13+18.5;
+    const m34=box(82,37,3,dark);m34.position.set(mx(uc),cy,mz(11.5));g.add(m34);
+    if(uc+92<=L1){
+      const m24=box(54,32,3,dark);m24.position.set(mx(uc+66.4),cy,mz(25));
+      m24.rotation.y=(it.mirror?1:-1)*Math.PI/6;g.add(m24);
+    }
+    topY=cy+18.5;
+  }
+  return topY;
 }
 function build(it){
   const g=new THREE.Group();g.userData.id=it.id;
-  if(it.kind==='desk')buildDesk(g,it);
-  else{const m=box(it.w,it.h,it.d,it.color);m.position.y=(it.elev||0)+it.h/2;g.add(m);}
-  const s=dims(it), lb=label(it.name);lb.position.set(0,s.e+s.h+16,0);g.add(lb);
+  let topY;
+  if(it.kind==='desk')topY=buildDesk(g,it);
+  else{const m=box(it.w,it.h,it.d,it.color);m.position.y=(it.elev||0)+it.h/2;g.add(m);topY=(it.elev||0)+it.h;}
+  const lb=label(it.name);lb.position.set(0,topY+16,0);g.add(lb);
   return g;
 }
 function free(o){o.traverse(function(n){if(n.geometry)n.geometry.dispose();const m=n.material;if(m&&m!==EDGE){if(m.map)m.map.dispose();m.dispose();}});}
@@ -1562,8 +1589,8 @@ function setView(v){
     const d=Math.max((L+150)/2/t,(W+150)/2/(t*a));
     controls.target.set(cx,0,cz+12);camera.position.set(cx,d,cz+12.01);
   }else{
-    const d=Math.max(840,660/a);
-    controls.target.set(cx+8,70,cz-8);camera.position.set(cx+8-0.35*d,70+0.82*d,cz-8+0.45*d);
+    const d=Math.max(860,680/a);
+    controls.target.set(cx+8,95,cz-8);camera.position.set(cx+8-0.18*d,95+0.906*d,cz-8+0.383*d);
   }
   controls.update();
   $('v3d').classList.toggle('on',v!=='top');$('vtop').classList.toggle('on',v==='top');
@@ -1607,6 +1634,17 @@ $('copy').addEventListener('click',function(){
     navigator.clipboard.writeText(t).then(function(){b.textContent='Скопировано';setTimeout(function(){b.textContent='Скопировать расстановку';},2000);},sel);
   }else sel();
 });
+
+function applyLayout(key){
+  const arr=LAYOUTS[key];if(!arr||mode==='loading')return;
+  const keep={};arr.forEach(function(d){keep[d.id]=1;});
+  Array.from(items.keys()).forEach(function(id){if(!keep[id]){drop(id);if(mode==='db')push(id,null);}});
+  arr.forEach(function(d){const it=clean(d.id,d);upsert(it);if(mode==='db')push(it.id,strip(it));});
+  if(mode==='local')saveLocal();
+  select(items.has('desk')?'desk':null);refreshStatus();
+}
+$('lay-tips').addEventListener('click',function(){applyLayout('tips');});
+$('lay-mine').addEventListener('click',function(){applyLayout('mine');});
 
 // ---------- размер окна, тема, запуск ----------
 function resize(){
