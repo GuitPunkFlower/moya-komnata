@@ -219,13 +219,13 @@ THE SOFTWARE.
       <section class="card">
         <h2>Что заложено в чертеж</h2>
         <ul class="notes">
-          <li>Высота стола 75 см. Две столешницы из ЛДСП 25 мм: основная 180 × 60 см и крыло 120 × 50 см. Стык идет вдоль переднего края основной, в стороне от клавиатуры.</li>
-          <li>Крыло доходит до кровати. Его держат ножка в углу со стороны окна и две ножки у кровати.</li>
+          <li>Высота стола 73,5 см: тумба 71 см и столешница 2,5 см. Две столешницы из ЛДСП 25 мм: основная 180 × 60 см и крыло 120 × 50 см. Стык идет вдоль переднего края основной, в стороне от клавиатуры.</li>
+          <li>Крыло доходит до кровати и концом лежит на тумбе. Столешницу крыла прикрути к тумбе и к трубам рамы через каждые 20–25 см.</li>
           <li>Рама из трубы 40 × 20 стоит на ребре, ножки из трубы 40 × 40.</li>
           <li>Задняя труба рамы отодвинута от края на 10 см. Туда встает струбцина мониторов. Под струбцину положи стальную пластину сверху и снизу, иначе ЛДСП продавит.</li>
-          <li>Тумба 40 × 40 × 71 см стоит под концом крыла между трубами рамы. Она ничего не держит.</li>
+          <li>Тумба 40 × 40 × 71 см работает как опора. Если ее высота другая, длина ножек равна высоте тумбы минус 4 см.</li>
           <li>Слева отсек под системный блок: ширина 25 см, высота 46 см.</li>
-          <li>Надстройка с двумя полками стоит в углу, сбоку от мониторов. Шире 52 см она не помещается.</li>
+          <li>Надстройка 80 × 22 см стоит вдоль окна, от угла. Нажми на любую ее деталь: двигается, поворачивается и растягивается она вся сразу.</li>
           <li>Мониторы, системный блок и тумба нарисованы для примерки и в список покупок не входят.</li>
         </ul>
       </section>
@@ -1414,84 +1414,55 @@ function label(text){
 // ---------- детали стола ----------
 let parts=[], selPart=null, showGhosts=true;
 const pmesh=new Map();
-// Чертеж, вариант 2: две столешницы, крыло идет до кровати, тумба под концом крыла.
-// X — вдоль стены от двери к окну, Z — от стены в комнату, Y — от пола.
+// Оси стола: X — вдоль стены от двери к окну, Z — от стены в комнату, Y — от пола.
+// Чертеж, вариант 3: высота стола 73,5 см (тумба 71 + столешница 2,5), крыло концом лежит на тумбе,
+// надстройка стоит вдоль окна от угла. Детали с общим полем g — одна группа: двигаются и растягиваются вместе.
 function design(){
-  const P=[];let n=0;
-  const tube=function(name,s,dir,len,x,y,z){P.push({id:'p'+(++n),k:'tube',n:name,s:s,dir:dir,len:len,flip:false,x:x,y:y,z:z});};
-  const panel=function(name,t,l,w,x,y,z){P.push({id:'p'+(++n),k:'panel',n:name,t:t,o:'h',l:l,w:w,x:x,y:y,z:z});};
-  const gear=function(name,l,w,h,x,y,z,c){P.push({id:'p'+(++n),k:'gear',n:name,l:l,w:w,h:h,c:c||'#1b1e23',x:x,y:y,z:z});};
+  const P=[];let n=0,G=null;
+  const add=function(o){o.id='p'+(++n);if(G)o.g=G;P.push(o);};
+  const tube=function(name,s,dir,len,x,y,z){add({k:'tube',n:name,s:s,dir:dir,len:len,flip:false,x:x,y:y,z:z});};
+  const panel=function(name,t,l,w,x,y,z){add({k:'panel',n:name,t:t,o:'h',l:l,w:w,x:x,y:y,z:z});};
+  const gear=function(name,l,w,h,x,y,z,c){add({k:'gear',n:name,l:l,w:w,h:h,c:c||'#1b1e23',x:x,y:y,z:z});};
+  const TOPY=71, RY=67, UP=TOPY+2.5;      // низ столешницы, низ рамы, верх столешницы
   // две столешницы из ЛДСП 25 мм, стык идет вдоль переднего края основной
-  panel('Столешница основная',2.5,180,60,0,72.5,0);
-  panel('Столешница крыла',2.5,50,120,130,72.5,60);
-  // рама основной части: труба 40 × 20 на ребре, верх рамы на высоте 72,5 см
-  tube('Рама: задняя','40x20','x',175,3,68.5,10);
-  tube('Рама: передняя','40x20','x',175,3,68.5,53);
-  tube('Рама: левый торец','40x20','z',41,3,68.5,12);
-  tube('Рама: у отсека','40x20','z',41,34,68.5,12);
-  tube('Рама: правый торец','40x20','z',41,176,68.5,12);
-  // рама крыла
-  tube('Рама крыла: внутренняя','40x20','z',123,132,68.5,55);
-  tube('Рама крыла: внешняя','40x20','z',123,176,68.5,55);
-  tube('Рама крыла: середина','40x20','x',42,134,68.5,115);
-  tube('Рама крыла: торец','40x20','x',42,134,68.5,176);
+  panel('Столешница основная',2.5,180,60,0,TOPY,0);
+  panel('Столешница крыла',2.5,50,120,130,TOPY,60);
+  // рама основной части: труба 40 × 20 на ребре
+  tube('Рама: задняя','40x20','x',175,3,RY,10);
+  tube('Рама: передняя','40x20','x',175,3,RY,53);
+  tube('Рама: левый торец','40x20','z',41,3,RY,12);
+  tube('Рама: у отсека','40x20','z',41,34,RY,12);
+  tube('Рама: правый торец','40x20','z',41,176,RY,12);
+  // рама крыла идет до тумбы, дальше столешница лежит на тумбе
+  tube('Рама крыла: внутренняя','40x20','z',81,132,RY,55);
+  tube('Рама крыла: внешняя','40x20','z',81,176,RY,55);
+  tube('Рама крыла: торец','40x20','x',42,134,RY,134);
   // ножки 40 × 40
-  [[3,10],[3,51],[32,10],[32,51],[174,10],[174,51],[132,174],[174,174]].forEach(function(q,i){
-    tube('Ножка '+(i+1),'40x40','y',68.5,q[0],0,q[1]);});
+  [[3,10],[3,51],[32,10],[32,51],[174,10],[174,51]].forEach(function(q,i){tube('Ножка '+(i+1),'40x40','y',RY,q[0],0,q[1]);});
   // нижние перемычки, чтобы стол не шатался
   tube('Перемычка: задняя','40x20','x',138,36,8,10);
   tube('Перемычка: правый торец','40x20','z',37,176,8,14);
-  tube('Перемычка: крыло сбоку','40x20','z',119,176,8,55);
-  tube('Перемычка: конец крыла','40x20','x',38,136,8,176);
-  // отсек под системный блок
+  G='Отсек';
   panel('Полка отсека: нижняя',1.6,25,45,7,8,10);
   panel('Полка отсека: верхняя',1.6,25,45,7,56,10);
-  // надстройка в углу: шире 52 см нельзя, мешают мониторы
-  [[126,1],[126,19],[176,1],[176,19]].forEach(function(q,i){tube('Стойка надстройки '+(i+1),'20x20','y',68,q[0],75,q[1]);});
-  panel('Полка надстройки: нижняя',1.6,48,22,128,121.4,0);
-  panel('Полка надстройки: верхняя',1.6,52,22,126,143,0);
-  // техника и тумба для примерки, в список покупок не входят
-  gear('Монитор 34 дюйма',82,3,37,42,83,10);
-  gear('Монитор 24 дюйма',54,3,32,56,122,10);
-  gear('Стойка мониторов',4,4,73,81,75,5,'#2a2d31');
+  G='Надстройка';                          // вдоль окна, от угла, 80 × 22 см
+  [[159,0],[177,0],[159,78],[177,78]].forEach(function(q,i){tube('Стойка надстройки '+(i+1),'20x20','y',68,q[0],UP,q[1]);});
+  panel('Полка надстройки: нижняя',1.6,22,76,158,UP+46.4,2);
+  panel('Полка надстройки: верхняя',1.6,22,80,158,UP+68,0);
+  G='Мониторы';
+  gear('Монитор 34 дюйма',82,3,37,42,UP+8,10);
+  gear('Монитор 24 дюйма',54,3,32,56,UP+47,10);
+  gear('Стойка мониторов',4,4,73,81,UP,5,'#2a2d31');
+  G=null;
   gear('Системный блок',21,45,45,9,9.6,10,'#33373d');
-  gear('Тумба',40,40,71,134,0,133,'#d9d3c7');
-  return P;
-}
-// Чертеж, вариант 1 (одна столешница буквой Г 180 × 100): оставлен для сравнения, сейчас не используется
-function designV1(){
-  const P=[];let n=0;
-  const tube=function(name,s,dir,len,x,y,z){P.push({id:'p'+(++n),k:'tube',n:name,s:s,dir:dir,len:len,flip:false,x:x,y:y,z:z});};
-  const panel=function(name,t,l,w,x,y,z){P.push({id:'p'+(++n),k:'panel',n:name,t:t,o:'h',l:l,w:w,x:x,y:y,z:z});};
-  P.push({id:'p'+(++n),k:'ltop',n:'Столешница',t:2.5,L1:180,L2:100,D:60,mirror:false,x:0,y:72.5,z:0});
-  // верхняя рама: труба 40 × 20 на ребре, верх рамы на высоте 72,5 см
-  tube('Рама: задняя','40x20','x',174,3,68.5,10);
-  tube('Рама: передняя','40x20','x',122,3,68.5,53);
-  tube('Рама: левый торец','40x20','z',41,3,68.5,12);
-  tube('Рама: у отсека','40x20','z',41,34,68.5,12);
-  tube('Рама: крыло, внутренняя','40x20','z',83,125,68.5,12);
-  tube('Рама: крыло, внешняя','40x20','z',83,175,68.5,12);
-  tube('Рама: торец крыла','40x20','x',48,127,68.5,93);
-  // ножки 40 × 40
-  [[3,10],[3,51],[32,10],[32,51],[173,10],[125,91],[173,91]].forEach(function(q,i){
-    tube('Ножка '+(i+1),'40x40','y',68.5,q[0],0,q[1]);});
-  // нижние перемычки, чтобы стол не шатался
-  tube('Перемычка: задняя','40x20','x',137,36,8,10);
-  tube('Перемычка: крыло сбоку','40x20','z',77,175,8,14);
-  tube('Перемычка: конец крыла','40x20','x',44,129,8,93);
-  // отсек под системный блок
-  panel('Полка отсека: нижняя',1.6,25,45,7,8,10);
-  panel('Полка отсека: верхняя',1.6,25,45,7,56,10);
-  // надстройка в углу
-  [[123,1],[123,19],[176,1],[176,19]].forEach(function(q,i){tube('Стойка надстройки '+(i+1),'20x20','y',68,q[0],75,q[1]);});
-  panel('Полка надстройки: нижняя',1.6,51,22,125,121.4,0);
-  panel('Полка надстройки: верхняя',1.6,55,22,123,143,0);
+  gear('Тумба, опора крыла',40,40,71,135,0,138,'#d9d3c7');
   return P;
 }
 function cleanPart(d){
   if(!d||typeof d!=='object'||(d.k!=='tube'&&d.k!=='panel'&&d.k!=='ltop'&&d.k!=='gear'))return null;
   const p={id:String(d.id||('p'+Math.random().toString(36).slice(2,8))),k:d.k,n:String(d.n||'Деталь').slice(0,40),
     x:num(d.x,PLIM.x[0],PLIM.x[1],0),y:num(d.y,PLIM.y[0],PLIM.y[1],0),z:num(d.z,PLIM.z[0],PLIM.z[1],0)};
+  if(typeof d.g==='string'&&d.g)p.g=d.g.slice(0,40);
   if(p.k==='tube'){p.s=SEC[d.s]?d.s:'40x20';p.dir=d.dir==='y'||d.dir==='z'?d.dir:'x';p.len=num(d.len,PLIM.len[0],PLIM.len[1],50);p.flip=!!d.flip;}
   else if(p.k==='panel'){p.t=THK.indexOf(Number(d.t))>=0?Number(d.t):1.6;p.o=d.o==='vx'||d.o==='vz'?d.o:'h';p.l=num(d.l,PLIM.l[0],PLIM.l[1],50);p.w=num(d.w,PLIM.w[0],PLIM.w[1],30);}
   else if(p.k==='gear'){p.l=num(d.l,1,300,30);p.w=num(d.w,1,300,30);p.h=num(d.h,PLIM.h[0],PLIM.h[1],30);p.c=/^#[0-9a-f]{6}$/i.test(d.c||'')?d.c:'#1b1e23';}
@@ -1541,7 +1512,7 @@ selBox.renderOrder=6;selBox.visible=false;selBox.raycast=noop;deskRoot.add(selBo
 function updatePSel(){
   const p=partById(selPart);
   if(!p){selBox.visible=false;return;}
-  const s=psize(p);selBox.visible=true;selBox.scale.set(s.sx+0.8,s.sy+0.8,s.sz+0.8);selBox.position.set(p.x+s.sx/2,p.y+s.sy/2,p.z+s.sz/2);
+  const b=boxOf(members(p));selBox.visible=true;selBox.scale.set(b.sx+0.8,b.sy+0.8,b.sz+0.8);selBox.position.set(b.x+b.sx/2,b.y+b.sy/2,b.z+b.sz/2);
 }
 function placePart(p){
   const m=pmesh.get(p.id),s=psize(p);if(!m)return;
@@ -1556,12 +1527,57 @@ function rebuildParts(){
 // деталь цепляется за грани соседних деталей (ближе 3,5 см) и держится, пока мышку не уведут дальше 7 см
 const SNAP=3.5, HOLD=7, NEAR=8;
 let snapOn=true, dragUp=false, nstep=1, hist=[], lastSaved='';
-function snapAxis(p,ax,last){
-  const s=psize(p),S={x:s.sx,y:s.sy,z:s.sz},o=ax==='x'?['y','z']:ax==='y'?['x','z']:['x','y'];
+let groupOn=true;
+// детали одной группы (надстройка, отсек, мониторы) двигаются, поворачиваются и растягиваются вместе
+function members(p){return groupOn&&p.g?parts.filter(function(q){return q.g===p.g;}):[p];}
+function boxOf(list){
+  let x0=1e9,y0=1e9,z0=1e9,x1=-1e9,y1=-1e9,z1=-1e9;
+  list.forEach(function(q){const s=psize(q);x0=Math.min(x0,q.x);y0=Math.min(y0,q.y);z0=Math.min(z0,q.z);
+    x1=Math.max(x1,q.x+s.sx);y1=Math.max(y1,q.y+s.sy);z1=Math.max(z1,q.z+s.sz);});
+  return {x:x0,y:y0,z:z0,sx:x1-x0,sy:y1-y0,sz:z1-z0};
+}
+function moveList(list,dx,dy,dz){
+  const b=boxOf(list);if(b.y+dy<0)dy=-b.y;
+  list.forEach(function(q){q.x=num(q.x+dx,PLIM.x[0],PLIM.x[1],q.x);q.y=num(q.y+dy,PLIM.y[0],PLIM.y[1],q.y);q.z=num(q.z+dz,PLIM.z[0],PLIM.z[1],q.z);placePart(q);});
+}
+function turn(q){
+  if(q.k==='tube'){if(q.dir==='x')q.dir='z';else if(q.dir==='z')q.dir='x';else q.flip=!q.flip;}
+  else if(q.k==='panel'){if(q.o==='h'){const t=q.l;q.l=q.w;q.w=t;}else q.o=q.o==='vx'?'vz':'vx';}
+  else if(q.k==='gear'){const t=q.l;q.l=q.w;q.w=t;}
+}
+// поворот на 90° вокруг вертикали через середину детали или всей группы
+function rotateList(list){
+  if(list.some(function(q){return q.k==='ltop';}))return;
+  const b=boxOf(list),cx=b.x+b.sx/2,cz=b.z+b.sz/2;
+  list.forEach(function(q){const s=psize(q),nx=cx+(q.z-cz),nz=cz-(q.x+s.sx-cx);turn(q);q.x=Math.round(nx*2)/2;q.z=Math.round(nz*2)/2;});
+}
+// какое поле детали отвечает за ее размер вдоль оси (null — вдоль этой оси она не тянется)
+function stretchField(q,ax){
+  if(q.k==='tube')return q.dir===ax?'len':null;
+  if(q.k==='panel'){
+    if(q.o==='h')return ax==='x'?'l':ax==='z'?'w':null;
+    if(q.o==='vx')return ax==='x'?'l':ax==='y'?'w':null;
+    return ax==='z'?'l':ax==='y'?'w':null;
+  }
+  if(q.k==='gear')return ax==='x'?'l':ax==='z'?'w':'h';
+  return null;
+}
+// растянуть группу вдоль оси до размера N: длинные детали тянутся, остальные разъезжаются
+function resizeList(list,ax,N){
+  const b=boxOf(list),g0=b[ax],G=b['s'+ax];
+  N=num(N,4,400,G);if(Math.abs(N-G)<0.01)return;
+  list.forEach(function(q){
+    const s=psize(q)['s'+ax],lm=q[ax]-g0,rm=g0+G-(q[ax]+s),f=stretchField(q,ax);
+    if(f&&s>G*0.5)q[f]=Math.max(1,Math.round((N-lm-rm)*10)/10);
+    else q[ax]=Math.round((g0+(G-s>0.01?lm*(N-s)/(G-s):0))*10)/10;
+  });
+}
+function snapBox(p,ax,last,list){   // p — коробка {x,y,z,sx,sy,sz}: одна деталь или вся группа
+  const S={x:p.sx,y:p.sy,z:p.sz},o=ax==='x'?['y','z']:ax==='y'?['x','z']:['x','y'];
   let best=HOLD,val=null;
   const face=function(a){[p[ax],p[ax]+S[ax]].forEach(function(m){const d=a-m;if(Math.abs(d)<best){best=Math.abs(d);val=p[ax]+d;}});};
   parts.forEach(function(q){
-    if(q===p)return;const t=psize(q),T={x:t.sx,y:t.sy,z:t.sz};
+    if(list.indexOf(q)>=0)return;const t=psize(q),T={x:t.sx,y:t.sy,z:t.sz};
     for(let i=0;i<2;i++){const k=o[i];if(p[k]>q[k]+T[k]+NEAR||p[k]+S[k]<q[k]-NEAR)return;}
     face(q[ax]);face(q[ax]+T[ax]);
   });
@@ -1581,23 +1597,20 @@ function over(p,q){
   return false;
 }
 // опустить деталь на то, что под ней (или на пол), либо поднять до того, что над ней
-function dropPart(p,up){
+function restY(p,up,list){   // куда встанет деталь: на опору под ней (или пол) либо под упор над ней
   const s=psize(p);let y=up?null:0;
   parts.forEach(function(q){
-    if(q===p||!over(p,q))return;const t=psize(q);
+    if(list.indexOf(q)>=0||!over(p,q))return;const t=psize(q);
     if(up){if(q.y>=p.y+s.sy-0.05){const c=q.y-s.sy;if(y===null||c<y)y=c;}}
     else if(q.y+t.sy<=p.y+0.05)y=Math.max(y,q.y+t.sy);
   });
-  if(y!==null)p.y=num(y,PLIM.y[0],PLIM.y[1],p.y);
+  return y;
 }
-// поворот на 90° вокруг вертикали: середина детали остается на месте
-function rotatePart(p){
-  const s0=psize(p),cx=p.x+s0.sx/2,cz=p.z+s0.sz/2;
-  if(p.k==='tube'){if(p.dir==='x')p.dir='z';else if(p.dir==='z')p.dir='x';else p.flip=!p.flip;}
-  else if(p.k==='panel'){if(p.o==='h'){const t=p.l;p.l=p.w;p.w=t;}else p.o=p.o==='vx'?'vz':'vx';}
-  else if(p.k==='gear'){const t=p.l;p.l=p.w;p.w=t;}
-  else return;
-  const s1=psize(p);p.x=Math.round((cx-s1.sx/2)*2)/2;p.z=Math.round((cz-s1.sz/2)*2)/2;
+function dropList(list,up){
+  let d=null;
+  list.forEach(function(q){const y=restY(q,up,list);if(y===null)return;const c=y-q.y;if(d===null||(up?c<d:c>d))d=c;});
+  if(d===null)return;
+  list.forEach(function(q){q.y=num(Math.round((q.y+d)*10)/10,PLIM.y[0],PLIM.y[1],q.y);});
 }
 // положить или поставить стоя: низ и середина остаются на месте
 function tiltPart(p){
@@ -1673,6 +1686,15 @@ function renderPSel(){
   if(!p){$('psel').textContent='';return;}
   const thk=THK.map(function(t){return [t,fmt(t*10)];});
   let h=pfield('n','Название',p.n,'type="text" maxlength="40"');
+  const list=members(p), all=list.length>1;
+  if(p.g){
+    h+='<label class="check" for="pf-grp"><input type="checkbox" id="pf-grp"'+(groupOn?' checked':'')+'> Вместе со всей группой «'+esc(p.g)+'»</label>';
+    if(all){
+      const gb=boxOf(list),gf=function(ax,text,v){return '<label class="f" for="gf-'+ax+'"><span>'+text+'</span><input id="gf-'+ax+'" data-gf="'+ax+'" '+NUMH+' value="'+esc(Math.round(v*10)/10)+'"></label>';};
+      h+='<p class="small">Размер всей группы. Поменяй число, и она растянется целиком.</p><div class="grid3">'+
+         gf('x','Вдоль стены',gb.sx)+gf('z','От стены',gb.sz)+gf('y','Высота',gb.sy)+'</div><p class="small">Ниже размеры одной выбранной детали.</p>';
+    }
+  }
   if(p.k==='tube'){
     h+='<div class="grid">'+opt('s','Сечение, мм',[['20x20','20 × 20'],['40x20','40 × 20'],['40x40','40 × 40'],['60x40','60 × 40']],p.s)+pfield('len','Длина',p.len,NUMH)+'</div>'+
        opt('dir','Куда идет',[['x','вдоль стены'],['z','от стены к тебе'],['y','вверх (ножка, стойка)']],p.dir);
@@ -1686,8 +1708,8 @@ function renderPSel(){
     h+='<div class="grid">'+pfield('L1','Длина вдоль стены',p.L1,NUMH)+pfield('L2','Длина крыла',p.L2,NUMH)+pfield('D','Глубина',p.D,NUMH)+opt('t','Толщина, мм',thk,p.t)+'</div>';
   }
   h+='<div class="row">'+
-     (p.k!=='ltop'?'<button type="button" class="btn" data-pact="rot" id="pb-rot">Повернуть</button>':'')+
-     (p.k==='tube'||p.k==='panel'?'<button type="button" class="btn" data-pact="tilt" id="pb-tilt">'+
+     (p.k!=='ltop'?'<button type="button" class="btn" data-pact="rot" id="pb-rot">'+(all?'Повернуть всё':'Повернуть')+'</button>':'')+
+     (!all&&(p.k==='tube'||p.k==='panel')?'<button type="button" class="btn" data-pact="tilt" id="pb-tilt">'+
        ((p.k==='panel'?p.o==='h':p.dir!=='y')?'Поставить стоя':'Положить')+'</button>':'')+
      (p.k==='tube'&&SEC[p.s][0]!==SEC[p.s][1]?'<button type="button" class="btn ghost" data-pact="flip" id="pb-flip">Повернуть сечение</button>':'')+
      (p.k==='ltop'?'<button type="button" class="btn ghost" data-pact="lmir" id="pb-lmir">Крыло на другую сторону</button>':'')+'</div>'+
@@ -1700,7 +1722,8 @@ function renderPSel(){
        return '<button type="button" class="btn ghost" data-nud="'+o[0]+'" id="pn-'+o[0].replace('+','p').replace('-','m')+'">'+o[1]+'</button>';}).join('')+'</div>'+
      '<div class="row"><button type="button" class="btn ghost" data-pact="drop" id="pb-drop">Опустить до опоры</button>'+
      '<button type="button" class="btn ghost" data-pact="raise" id="pb-raise">Поднять до упора</button></div>'+
-     '<div class="row"><button type="button" class="btn" data-pact="dup" id="pb-dup">Дублировать</button><button type="button" class="btn ghost" data-pact="del" id="pb-del">Удалить</button></div>';
+     '<div class="row"><button type="button" class="btn" data-pact="dup" id="pb-dup">'+(all?'Дублировать всё':'Дублировать')+'</button>'+
+     '<button type="button" class="btn ghost" data-pact="del" id="pb-del">'+(all?'Удалить всё':'Удалить')+'</button></div>';
   $('psel').innerHTML=h;
 }
 function syncPos(p){['x','y','z'].forEach(function(k){const i=$('pf-'+k);if(i&&document.activeElement!==i)i.value=String(Math.round(p[k]*10)/10);});}
@@ -1935,19 +1958,19 @@ canvas.addEventListener('pointermove',function(e){
   aim(e);
   if(!drag.moved){if(!down||Math.hypot(e.clientX-down.x,e.clientY-down.y)<6||!startDrag())return;}
   if(drag.part){
-    const p=drag.part,r=function(v){return Math.round(v*2)/2;};
+    // тянем деталь, а вместе с ней всю ее группу; к соседям прилипает коробка всей группы
+    const p=drag.part,list=members(p),b=boxOf(list),r=function(v){return Math.round(v*2)/2;};
+    let dX=0,dY=0,dZ=0;
     if(drag.vert){
       if(!ray.ray.intersectPlane(vPlane,hitP))return;
-      p.y=r(hitP.y+drag.dy);
-      if(snapOn){const n=snapAxis(p,'y',drag.ly);if(n!==null)p.y=n;drag.ly=n;}
-      p.y=num(p.y,PLIM.y[0],PLIM.y[1],0);
+      dY=r(hitP.y+drag.dy)-p.y;b.y+=dY;
+      if(snapOn){const n=snapBox(b,'y',drag.ly,list);if(n!==null){dY+=n-b.y;b.y=n;}drag.ly=n;}
     }else{
       if(!ray.ray.intersectPlane(dragPlane,hitP))return;
-      p.x=r(hitP.x+drag.dx);p.z=r(hitP.z+drag.dz);
-      if(snapOn){let n=snapAxis(p,'x',drag.lx);if(n!==null)p.x=n;drag.lx=n;n=snapAxis(p,'z',drag.lz);if(n!==null)p.z=n;drag.lz=n;}
-      p.x=num(p.x,PLIM.x[0],PLIM.x[1],0);p.z=num(p.z,PLIM.z[0],PLIM.z[1],0);
+      dX=r(hitP.x+drag.dx)-p.x;dZ=r(hitP.z+drag.dz)-p.z;b.x+=dX;b.z+=dZ;
+      if(snapOn){let n=snapBox(b,'x',drag.lx,list);if(n!==null){dX+=n-b.x;b.x=n;}drag.lx=n;n=snapBox(b,'z',drag.lz,list);if(n!==null){dZ+=n-b.z;b.z=n;}drag.lz=n;}
     }
-    placePart(p);updatePSel();syncPos(p);
+    moveList(list,dX,dY,dZ);updatePSel();syncPos(p);
   }else{
     if(!ray.ray.intersectPlane(dragPlane,hitP))return;
     drag.it.x=hitP.x+drag.dx;drag.it.z=hitP.z+drag.dz;place(drag.it);updateSel();
@@ -1973,8 +1996,7 @@ window.addEventListener('keydown',function(e){
   if(mode==='desk'){
     const p=partById(selPart);if(!p)return;
     e.preventDefault();
-    p.x=num(p.x+k[0]*s,PLIM.x[0],PLIM.x[1],p.x);p.y=num(p.y+k[1]*s,PLIM.y[0],PLIM.y[1],p.y);p.z=num(p.z+k[2]*s,PLIM.z[0],PLIM.z[1],p.z);
-    placePart(p);updatePSel();syncPos(p);requestRender();
+    moveList(members(p),k[0]*s,k[1]*s,k[2]*s);updatePSel();syncPos(p);requestRender();
     clearTimeout(keyTimer);keyTimer=setTimeout(function(){commitParts();rebuildParts();},500);
   }else{
     const it=items.get(selId);if(!it||k[1])return;
@@ -1985,8 +2007,13 @@ window.addEventListener('keydown',function(e){
 });
 
 controls=new THREE.OrbitControls(camera,canvas);
-controls.enableKeys=false;controls.maxPolarAngle=Math.PI/2-0.03;controls.minDistance=60;controls.maxDistance=7000;
-controls.addEventListener('change',requestRender);
+controls.enableKeys=false;controls.maxPolarAngle=Math.PI/2-0.03;controls.minDistance=15;controls.maxDistance=7000;
+// чем ближе камера, тем ближе можно подъехать к детали, не обрезая ее
+controls.addEventListener('change',function(){
+  const n=Math.min(60,Math.max(2,camera.position.distanceTo(controls.target)/60));
+  if(Math.abs(n-camera.near)>0.4){camera.near=n;camera.updateProjectionMatrix();}
+  requestRender();
+});
 
 // ---------- виды и режимы ----------
 let view='3d';
@@ -2073,6 +2100,12 @@ $('addPanel').addEventListener('click',function(){addPart({k:'panel',n:'Пане
 $('addGear').addEventListener('click',function(){addPart({k:'gear',n:'Предмет',l:30,w:30,h:30});});
 $('psel').addEventListener('change',function(e){
   if(e.target.id==='pf-step'){nstep=Number(e.target.value)||1;return;}
+  if(e.target.id==='pf-grp'){groupOn=e.target.checked;renderPSel();updatePSel();requestRender();return;}
+  if(e.target.dataset.gf){
+    const q=partById(selPart),raw=String(e.target.value).replace(',','.').trim();
+    if(q&&raw!==''){resizeList(members(q),e.target.dataset.gf,Number(raw));commitParts();rebuildParts();}
+    renderPSel();return;
+  }
   const f=e.target.dataset.pf, p=partById(selPart);if(!f||!p)return;
   const v=e.target.value;
   if(f==='n')p.n=(v.trim()||'Деталь').slice(0,40);
@@ -2089,19 +2122,29 @@ $('psel').addEventListener('click',function(e){
   const nb=e.target.closest('button[data-nud]');
   if(nb){
     const ax=nb.dataset.nud.charAt(0), sg=nb.dataset.nud.charAt(1)==='+'?1:-1;
-    p[ax]=num(p[ax]+sg*nstep,PLIM[ax][0],PLIM[ax][1],p[ax]);
+    moveList(members(p),ax==='x'?sg*nstep:0,ax==='y'?sg*nstep:0,ax==='z'?sg*nstep:0);
     commitParts();rebuildParts();syncPos(p);return;
   }
   const b=e.target.closest('button[data-pact]');if(!b)return;
   const a=b.dataset.pact;
-  if(a==='del'){parts=parts.filter(function(q){return q!==p;});selPart=null;commitParts();rebuildParts();renderPSel();return;}
-  if(a==='dup'){addPart(Object.assign({},p,{id:null,x:p.x+6,z:p.z+6}));return;}
+  const list=members(p);
+  if(a==='del'){parts=parts.filter(function(q){return list.indexOf(q)<0;});selPart=null;commitParts();rebuildParts();renderPSel();return;}
+  if(a==='dup'){
+    // копия детали или всей группы; у копии группы свое имя, чтобы она жила отдельно
+    let tag=null,twin=null;
+    if(list.length>1){const base=p.g.replace(/ \d+$/,'');let i=2;while(parts.some(function(q){return q.g===base+' '+i;}))i++;tag=base+' '+i;}
+    list.forEach(function(q){
+      const c=cleanPart(Object.assign({},q,{id:null,g:tag,x:q.x+10,z:q.z+10}));
+      if(c){parts.push(c);if(q===p)twin=c;}
+    });
+    commitParts();rebuildParts();if(twin)selectPart(twin.id);return;
+  }
   if(a==='flip')p.flip=!p.flip;
   else if(a==='lmir')p.mirror=!p.mirror;
-  else if(a==='rot')rotatePart(p);
+  else if(a==='rot')rotateList(list);
   else if(a==='tilt')tiltPart(p);
-  else if(a==='drop')dropPart(p,false);
-  else if(a==='raise')dropPart(p,true);
+  else if(a==='drop')dropList(list,false);
+  else if(a==='raise')dropList(list,true);
   commitParts();rebuildParts();renderPSel();
 });
 $('snapOn').addEventListener('change',function(){snapOn=$('snapOn').checked;});
