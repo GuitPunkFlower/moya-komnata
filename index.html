@@ -157,7 +157,7 @@ THE SOFTWARE.
           <li>Батарея: высота 55 см. Длина нарисована 179 см, от 52 см слева до 45 см справа.</li>
           <li>Дверь: 10 см от левого угла.</li>
           <li>Высота шкафа поставлена наугад. Ее можно поменять в карточке шкафа.</li>
-          <li>Мониторы 34 и 24 дюйма нарисованы на кронштейнах, в 10 см от стены.</li>
+          <li>Мониторы 34 и 24 дюйма нарисованы один над другим на общей стойке, в 10 см от стены.</li>
         </ul>
       </section>
     </aside>
@@ -1386,16 +1386,14 @@ function buildDesk(g,it){
     part(L1-D+b,L1-b,vEnd-TUBE,vEnd,y0,yF,steel,true);
   }
   [[a,a],[a,D-b],[L1-b,a]].forEach(function(p){part(p[0],p[0]+TUBE,p[1],p[1]+TUBE,0,y0,steel,true);});
-  // мониторы на кронштейнах: 34 дюйма (82 × 37 см) напротив сидящего и 24 дюйма (54 × 32 см) сбоку под углом 30°
+  // мониторы на общей стойке: 34 дюйма (82 × 37 см) внизу, 24 дюйма (54 × 32 см) над ним с наклоном к сидящему
   let topY=yF+TOP;
   if(L1-D>=90){
-    const uc=(L1-D)/2, dark='#1b1e23', cy=yF+TOP+13+18.5;
-    const m34=box(82,37,3,dark);m34.position.set(mx(uc),cy,mz(11.5));g.add(m34);
-    if(uc+92<=L1){
-      const m24=box(54,32,3,dark);m24.position.set(mx(uc+66.4),cy,mz(25));
-      m24.rotation.y=(it.mirror?1:-1)*Math.PI/6;g.add(m24);
-    }
-    topY=cy+18.5;
+    const uc=(L1-D)/2, dark='#1b1e23', y34=yF+TOP+8+18.5, y24=y34+18.5+2+16;
+    const m34=box(82,37,3,dark);m34.position.set(mx(uc),y34,mz(11.5));g.add(m34);
+    const m24=box(54,32,3,dark);m24.position.set(mx(uc),y24,mz(14));m24.rotation.x=0.2;g.add(m24);
+    part(uc-2,uc+2,5,9,yF+TOP,y24+10,steel,true);
+    topY=y24+16;
   }
   return topY;
 }
