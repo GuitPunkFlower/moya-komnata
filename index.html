@@ -231,9 +231,9 @@ THE SOFTWARE.
         <ul class="notes">
           <li>Высота стола 75 см. Верх рамы стоит на 72,5 см: на 1,5 см выше тумбы 71 см. В этом зазоре прячется крепеж, а тумба ничего не держит и свободно выдвигается.</li>
           <li>Две столешницы из ЛДСП 25 мм: основная 185 × 60 см и крыло 45 × 40 см над тумбой. Стык идет вдоль переднего края основной, под ним три стальных кронштейна от рамы.</li>
-          <li>Весь металл — труба 40 × 20 и 20 × 20. Подстолье из 40 × 20: рама А на семи ножках и рама Б под крылом на двух. Рамы стягиваются тремя болтами М8, поэтому в квартире сварка не нужна.</li>
-          <li>Ножки стоят парами: у отсека и у тумбы. Между ними 100 см свободного места для ног. Каждая пара связана внизу перемычкой.</li>
-          <li>В месте для ног обе длинные трубы рамы двойные. Человек 100 кг может сесть на край или встать на стол: запас прочности больше четырех раз.</li>
+          <li>Весь металл — труба 40 × 20 и 20 × 20. Подстолье из 40 × 20: рама А на шести ножках и рама Б под крылом на двух. Рамы стягиваются тремя болтами М8, поэтому в квартире сварка не нужна.</li>
+          <li>Слева ножки стоят двумя парами, у угла тумбы одна передняя ножка, у правого торца одна задняя. Для ног 100 см, место за тумбой открыто.</li>
+          <li>Трубы рамы одинарные. Заднюю трубу у стены держат два подкоса под 45° из трубы 20 × 20. Человек 100 кг может спокойно сесть на край: запас 2,4 раза. Садиться с размаху не стоит: запас на этот случай небольшой.</li>
           <li>Труба ножки 66 см, под ней регулируемая опора. Длина трубы ножки равна высоте тумбы минус 5 см. Опорами выставь верх рамы на 1,5 см выше тумбы.</li>
           <li>Задняя труба рамы отодвинута от края на 10 см. Туда встает струбцина мониторов. Под струбцину положи стальную пластину сверху и снизу, иначе ЛДСП продавит. Между столом и стеной оставь 2 см.</li>
           <li>Слева отсек под системный блок: ширина 25 см, высота 46 см.</li>
@@ -1335,7 +1335,7 @@ const LIM={w:[5,400],d:[5,400],h:[1,250],elev:[0,245]};
 // детали стола: сечения труб в см, толщины ЛДСП в см, пределы полей
 const SEC={'20x20':[2,2],'40x20':[4,2],'40x40':[4,4],'60x40':[6,4]};
 const THK=[1,1.6,1.8,2.2,2.5];
-const PLIM={len:[1,400],l:[2,300],w:[2,300],h:[1,250],L1:[40,360],L2:[0,300],D:[20,150],x:[-200,500],y:[0,250],z:[-200,500]};
+const PLIM={len:[1,400],l:[2,300],w:[2,300],h:[1,250],L1:[40,360],L2:[0,300],D:[20,150],x:[-200,500],y:[0,250],z:[-200,500],tilt:[-80,80]};
 const STEEL='#2a2d31', OAK='#b98a5a';
 const HINT_ROOM='Мебель двигай мышкой или пальцем, стрелки двигают по 1 см. Пустое место крутит вид, колесо приближает.';
 const HINT_DESK='Нажми на деталь и тяни, она прилипает к соседним. Простой клик деталь не сдвигает. С зажатым Shift деталь едет вверх-вниз. Стрелки двигают на 1 см, Ctrl+Z отменяет.';
@@ -1433,14 +1433,14 @@ function label(text){
 let parts=[], selPart=null, showGhosts=true;
 const pmesh=new Map();
 // Оси стола: X — вдоль стены от двери к окну, Z — от стены в комнату, Y — от пола.
-// Чертеж, вариант 7: основная столешница 185 × 60, крыло 45 × 40 над тумбой, надстройка 100 × 40 у правого конца.
-// Подстолье целиком из трубы 40 × 20: рама А на семи ножках и рама Б под крылом на двух, рамы стягиваются болтами.
+// Чертеж, вариант 8: основная столешница 185 × 60, крыло 45 × 40 над тумбой, надстройка 100 × 40 у правого конца.
+// Подстолье из одинарной трубы 40 × 20: рама А на шести ножках и рама Б под крылом на двух, рамы стягиваются болтами.
 // Верх рамы на 1,5 см выше тумбы (72,5 см): под крылом остается место для крепежа, тумба ничего не держит.
 // Детали с общим полем g — одна группа: двигаются и растягиваются вместе.
 function design(){
   const P=[];let n=0,G=null;
   const add=function(o){o.id='p'+(++n);if(G)o.g=G;P.push(o);};
-  const tube=function(name,s,dir,len,x,y,z){add({k:'tube',n:name,s:s,dir:dir,len:len,flip:false,x:x,y:y,z:z});};
+  const tube=function(name,s,dir,len,x,y,z,tilt){const o={k:'tube',n:name,s:s,dir:dir,len:len,flip:false,x:x,y:y,z:z};if(tilt)o.tilt=tilt;add(o);};
   const panel=function(name,t,l,w,x,y,z){add({k:'panel',n:name,t:t,o:'h',l:l,w:w,x:x,y:y,z:z});};
   const gear=function(name,l,w,h,x,y,z,c){add({k:'gear',n:name,l:l,w:w,h:h,c:c||'#1b1e23',x:x,y:y,z:z});};
   const FOOT=2.5, LEG=66, RY=FOOT+LEG, TOPY=RY+4, UP=TOPY+2.5;   // опора, труба ножки, низ рамы, низ и верх столешницы
@@ -1452,17 +1452,18 @@ function design(){
   tube('Рама А: задняя','40x20','x',180,3,RY,10);
   tube('Рама А: передняя','40x20','x',180,3,RY,53);
   [['левый торец',3],['у отсека',34],['у тумбы',136],['правый торец',181]].forEach(function(q){tube('Рама А: '+q[0],'40x20','z',41,q[1],RY,12);});
-  // в месте для ног обе длинные трубы двойные: вторая труба приварена вплотную изнутри.
-  // с одной трубой человек 100 кг, севший на край с размаху, нагружал ее почти до предела
-  tube('Рама А: усиление задней','40x20','x',100,36,RY,12);
-  tube('Рама А: усиление передней','40x20','x',100,36,RY,51);
-  // ножки из той же трубы 40 × 20, широкой стороной вдоль стены: три пары и одна задняя у правого торца.
-  // между парами «у отсека» и «у тумбы» 100 см для ног. Труба ножки 66 см, под ней регулируемая опора
+  // ножки из той же трубы 40 × 20, широкой стороной вдоль стены: две пары слева, одна передняя у угла тумбы
+  // и одна задняя у правого торца. Перемычки у тумбы нет: место за тумбой открыто. Для ног 100 см.
+  // Труба ножки 66 см, под ней регулируемая опора
   const leg=function(name,x,z){tube(name,'40x20','y',LEG,x,FOOT,z);gear('Опора: '+name,4,2,FOOT,x,0,z,'#3a3d42');};
-  [[3,10],[3,53],[32,10],[32,53],[136,10],[136,53],[179,10]].forEach(function(q,i){leg('Ножка А'+(i+1),q[0],q[1]);});
-  // нижние перемычки: каждая пара ножек связана внизу, задние ножки у отсека и у тумбы связаны между собой
-  [['левая',3],['у отсека',34],['у тумбы',136]].forEach(function(q){tube('Перемычка: '+q[0],'40x20','z',41,q[1],LOW,12);});
-  tube('Перемычка: задняя','40x20','x',100,36,LOW,10);
+  [[3,10],[3,53],[32,10],[32,53],[136,53],[179,10]].forEach(function(q,i){leg('Ножка А'+(i+1),q[0],q[1]);});
+  // нижние перемычки: две левые пары ножек связаны внизу, вдоль стены идет задняя перемычка
+  [['левая',3],['у отсека',34]].forEach(function(q){tube('Перемычка: '+q[0],'40x20','z',41,q[1],LOW,12);});
+  tube('Перемычка: задняя','40x20','x',143,36,LOW,10);
+  // два подкоса под 45° из трубы 20 × 20 у стены: держат заднюю трубу, которая идет 147 см без ножки посередине
+  const BR=56.6, BB=(BR+2)/Math.SQRT2;                   // длина подкоса и его габарит по горизонтали и вертикали
+  tube('Подкос задний левый','20x20','x',BR,36,RY-BB,10,45);
+  tube('Подкос задний правый','20x20','x',BR,179-BB,RY-BB,10,-45);
   // рама Б под крылом: плечо прижато болтами к правому торцу рамы А, на конце две свои ножки.
   // со стороны ног рама открыта: тумба задвигается свободно и ничего не держит.
   // торец начинается в 3 см от края крыла, чтобы скругленный угол столешницы закрывал сталь
@@ -1501,7 +1502,9 @@ function cleanPart(d){
   const p={id:String(d.id||('p'+Math.random().toString(36).slice(2,8))),k:d.k,n:String(d.n||'Деталь').slice(0,40),
     x:num(d.x,PLIM.x[0],PLIM.x[1],0),y:num(d.y,PLIM.y[0],PLIM.y[1],0),z:num(d.z,PLIM.z[0],PLIM.z[1],0)};
   if(typeof d.g==='string'&&d.g)p.g=d.g.slice(0,40);
-  if(p.k==='tube'){p.s=SEC[d.s]?d.s:'40x20';p.dir=d.dir==='y'||d.dir==='z'?d.dir:'x';p.len=num(d.len,PLIM.len[0],PLIM.len[1],50);p.flip=!!d.flip;}
+  if(p.k==='tube'){p.s=SEC[d.s]?d.s:'40x20';p.dir=d.dir==='y'||d.dir==='z'?d.dir:'x';p.len=num(d.len,PLIM.len[0],PLIM.len[1],50);p.flip=!!d.flip;
+    // наклон лежащей трубы в градусах: подкос. Плюс — труба поднимается в сторону роста координаты
+    const tl=num(d.tilt,PLIM.tilt[0],PLIM.tilt[1],0);if(tl&&p.dir!=='y')p.tilt=tl;}
   else if(p.k==='panel'){p.t=THK.indexOf(Number(d.t))>=0?Number(d.t):1.6;p.o=d.o==='vx'||d.o==='vz'?d.o:'h';p.l=num(d.l,PLIM.l[0],PLIM.l[1],50);p.w=num(d.w,PLIM.w[0],PLIM.w[1],30);}
   else if(p.k==='gear'){p.l=num(d.l,1,300,30);p.w=num(d.w,1,300,30);p.h=num(d.h,PLIM.h[0],PLIM.h[1],30);p.c=/^#[0-9a-f]{6}$/i.test(d.c||'')?d.c:'#1b1e23';}
   else{p.t=THK.indexOf(Number(d.t))>=0?Number(d.t):2.5;p.L1=num(d.L1,PLIM.L1[0],PLIM.L1[1],180);p.L2=num(d.L2,PLIM.L2[0],PLIM.L2[1],100);
@@ -1518,6 +1521,10 @@ function partById(id){for(let i=0;i<parts.length;i++)if(parts[i].id===id)return 
 function psize(p){
   if(p.k==='tube'){
     let a=SEC[p.s][0],b=SEC[p.s][1];if(p.flip){const t=a;a=b;b=t;}
+    if(p.tilt&&p.dir!=='y'){   // подкос: габарит наклоненной трубы
+      const r=Math.abs(p.tilt)*Math.PI/180,h=p.len*Math.cos(r)+a*Math.sin(r),v=p.len*Math.sin(r)+a*Math.cos(r);
+      return p.dir==='x'?{sx:h,sy:v,sz:b}:{sx:b,sy:v,sz:h};
+    }
     return p.dir==='x'?{sx:p.len,sy:a,sz:b}:p.dir==='z'?{sx:b,sy:a,sz:p.len}:{sx:a,sy:p.len,sz:b};
   }
   if(p.k==='panel')return p.o==='h'?{sx:p.l,sy:p.t,sz:p.w}:p.o==='vx'?{sx:p.l,sy:p.w,sz:p.t}:{sx:p.t,sy:p.w,sz:p.l};
@@ -1540,7 +1547,11 @@ function partMesh(p,ox,oz){
     const g=new THREE.ExtrudeGeometry(sh,{depth:p.t,bevelEnabled:false});g.rotateX(Math.PI/2);
     m=edged(new THREE.Mesh(g,mat(OAK)));m.position.set(p.x+ox,p.y+p.t,p.z+oz);
   }else{
-    m=p.k==='panel'?box(s.sx,s.sy,s.sz,OAK):edged(new THREE.Mesh(new THREE.BoxGeometry(s.sx,s.sy,s.sz),mat(p.k==='gear'?p.c:STEEL)),EDGE2);
+    let gx=s.sx,gy=s.sy,gz=s.sz;
+    const tilted=p.k==='tube'&&p.tilt&&p.dir!=='y';
+    if(tilted){let a=SEC[p.s][0],b=SEC[p.s][1];if(p.flip){const t=a;a=b;b=t;}gy=a;if(p.dir==='x'){gx=p.len;gz=b;}else{gx=b;gz=p.len;}}
+    m=p.k==='panel'?box(s.sx,s.sy,s.sz,OAK):edged(new THREE.Mesh(new THREE.BoxGeometry(gx,gy,gz),mat(p.k==='gear'?p.c:STEEL)),EDGE2);
+    if(tilted){if(p.dir==='x')m.rotation.z=p.tilt*Math.PI/180;else m.rotation.x=-p.tilt*Math.PI/180;}
     m.position.set(p.x+s.sx/2+ox,p.y+s.sy/2,p.z+s.sz/2+oz);
   }
   m.userData.pid=p.id;return m;
@@ -1579,7 +1590,7 @@ function moveList(list,dx,dy,dz){
   list.forEach(function(q){q.x=num(q.x+dx,PLIM.x[0],PLIM.x[1],q.x);q.y=num(q.y+dy,PLIM.y[0],PLIM.y[1],q.y);q.z=num(q.z+dz,PLIM.z[0],PLIM.z[1],q.z);placePart(q);});
 }
 function turn(q){
-  if(q.k==='tube'){if(q.dir==='x')q.dir='z';else if(q.dir==='z')q.dir='x';else q.flip=!q.flip;}
+  if(q.k==='tube'){if(q.dir==='x'){q.dir='z';if(q.tilt)q.tilt=-q.tilt;}else if(q.dir==='z')q.dir='x';else q.flip=!q.flip;}
   else if(q.k==='panel'){if(q.o==='h'){const t=q.l;q.l=q.w;q.w=t;}else q.o=q.o==='vx'?'vz':'vx';}
   else if(q.k==='gear'){const t=q.l;q.l=q.w;q.w=t;}
 }
@@ -1654,7 +1665,7 @@ function dropList(list,up){
 function tiltPart(p){
   const s0=psize(p),cx=p.x+s0.sx/2,cz=p.z+s0.sz/2;
   if(p.k==='panel')p.o=p.o==='h'?'vx':'h';
-  else if(p.k==='tube')p.dir=p.dir==='y'?'x':'y';
+  else if(p.k==='tube'){p.dir=p.dir==='y'?'x':'y';if(p.dir==='y')delete p.tilt;}
   else return;
   const s1=psize(p);p.x=Math.round((cx-s1.sx/2)*2)/2;p.z=Math.round((cz-s1.sz/2)*2)/2;
 }
@@ -1674,7 +1685,7 @@ function undo(){
   $('pundo').disabled=!hist.length;
 }
 function ptext(p){
-  if(p.k==='tube')return p.s.replace('x','×')+' · '+fmt(p.len);
+  if(p.k==='tube')return p.s.replace('x','×')+' · '+fmt(p.len)+(p.tilt&&p.dir!=='y'?' · наклон '+fmt(Math.abs(p.tilt))+'°':'');
   if(p.k==='panel')return 'ЛДСП '+fmt(p.t*10)+' · '+fmt(p.l)+' × '+fmt(p.w);
   if(p.k==='gear')return 'примерка · '+fmt(p.l)+' × '+fmt(p.w)+' × '+fmt(p.h);
   return 'ЛДСП '+fmt(p.t*10)+' · '+fmt(p.L1)+' × '+fmt(Math.max(p.L2,p.D));
@@ -1735,7 +1746,8 @@ function renderPSel(){
   }
   if(p.k==='tube'){
     h+='<div class="grid">'+opt('s','Сечение, мм',[['20x20','20 × 20'],['40x20','40 × 20'],['40x40','40 × 40'],['60x40','60 × 40']],p.s)+pfield('len','Длина',p.len,NUMH)+'</div>'+
-       opt('dir','Куда идет',[['x','вдоль стены'],['z','от стены к тебе'],['y','вверх (ножка, стойка)']],p.dir);
+       opt('dir','Куда идет',[['x','вдоль стены'],['z','от стены к тебе'],['y','вверх (ножка, стойка)']],p.dir)+
+       (p.dir!=='y'?pfield('tilt','Наклон в градусах, для подкоса. 0 — труба лежит ровно',p.tilt||0,NUMH):'');
   }else if(p.k==='panel'){
     h+='<div class="grid">'+pfield('l','Длина',p.l,NUMH)+pfield('w','Ширина',p.w,NUMH)+opt('t','Толщина, мм',thk,p.t)+
        opt('o','Как стоит',[['h','лежит'],['vx','стоит вдоль стены'],['vz','стоит поперек']],p.o)+'</div>';
@@ -2195,7 +2207,8 @@ $('cutCopy').addEventListener('click',function(){copyText(cutText(),$('cutCopy')
 $('ghosts').addEventListener('change',function(){showGhosts=$('ghosts').checked;rebuildParts();});
 $('pmirror').addEventListener('click',function(){
   const bb=bbox();
-  parts.forEach(function(p){const s=psize(p);p.x=bb.x0+bb.x1-(p.x+s.sx);if(p.k==='ltop')p.mirror=!p.mirror;});
+  parts.forEach(function(p){const s=psize(p);p.x=bb.x0+bb.x1-(p.x+s.sx);if(p.k==='ltop')p.mirror=!p.mirror;
+    if(p.k==='tube'&&p.dir==='x'&&p.tilt)p.tilt=-p.tilt;});
   commitParts();rebuildParts();renderPSel();
 });
 let armed=0;
