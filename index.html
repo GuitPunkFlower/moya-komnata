@@ -191,6 +191,10 @@ THE SOFTWARE.
           <button type="button" class="btn" id="addPanel">+ Панель ЛДСП</button>
           <button type="button" class="btn ghost" id="addGear">+ Техника</button>
         </div>
+        <div class="row">
+          <button type="button" class="btn ghost" id="addSock">+ Розетки в стол</button>
+          <button type="button" class="btn ghost" id="addSwitch">+ Выключатель</button>
+        </div>
       </section>
 
       <section class="card" id="pselCard" hidden>
@@ -202,8 +206,10 @@ THE SOFTWARE.
         <h2>Список для покупки и распила</h2>
         <p class="cut" id="cut"></p>
         <p class="small">Длины взяты с модели, без запаса на рез.</p>
-        <div class="row"><button type="button" class="btn" id="cutCopy">Скопировать список</button></div>
+        <div class="row"><button type="button" class="btn" id="cutCopy">Скопировать список</button>
+          <button type="button" class="btn ghost" id="modelCopy">Скопировать модель</button></div>
         <textarea id="cutOut" readonly hidden aria-label="Список деталей текстом"></textarea>
+        <p class="small">«Скопировать модель» копирует весь стол вместе с местами деталей. Пришли это Claude, чтобы он видел твой вариант точно, а не угадывал по списку.</p>
       </section>
 
       <section class="card">
@@ -230,17 +236,18 @@ THE SOFTWARE.
         <h2>Что заложено в чертеж</h2>
         <ul class="notes">
           <li>Высота стола 75 см. Верх рамы стоит на 72,5 см: на 1,5 см выше тумбы 71 см. В этом зазоре прячется крепеж, а тумба ничего не держит и свободно выдвигается.</li>
-          <li>Две столешницы из ЛДСП 25 мм: основная 185 × 60 см и крыло 45 × 40 см над тумбой. Стык идет вдоль переднего края основной, под ним три стальных кронштейна от рамы.</li>
-          <li>Весь металл — труба 40 × 20 и 20 × 20. Подстолье из 40 × 20: рама А на шести ножках и рама Б под крылом на двух. Рамы стягиваются тремя болтами М8, поэтому в квартире сварка не нужна.</li>
-          <li>Слева ножки стоят двумя парами, у угла тумбы одна передняя ножка, у правого торца одна задняя. Для ног 100 см, место за тумбой открыто.</li>
-          <li>Трубы рамы одинарные, подкосов нет: все трубы прямые. Справа внизу добавлена перемычка от задней ножки до ножки под крылом. Человек 100 кг может спокойно сесть на край: запас 2,4 раза. Садиться с размаху и прыгать на столе не стоит: запаса на это почти нет.</li>
+          <li>Две столешницы из ЛДСП 25 мм: основная 185 × 60 см и крыло 45 × 40 см над тумбой. Стык идет вдоль переднего края основной. Под стыком на всю ширину крыла приварен стальной уголок 100 × 63 × 8: край крыла лежит на нем, а два других края — на трубах рамы под крылом.</li>
+          <li>Весь металл — труба 40 × 20 и 20 × 20 и один кусок уголка под стыком столешниц. Подстолье из 40 × 20: рама А на шести ножках и рама Б под крылом на двух. Рамы стягиваются тремя болтами М8, поэтому в квартире сварка не нужна.</li>
+          <li>Слева ножки стоят двумя парами. За тумбой одна ножка: она стоит на одной линии с левой ножкой под крылом, до тумбы 2 см. У правого торца одна задняя ножка. Для ног 105 см, место за тумбой открыто.</li>
+          <li>Трубы рамы одинарные, подкосов нет: все трубы прямые. Справа внизу добавлена перемычка от задней ножки до ножки под крылом. Человек 100 кг может спокойно сесть на край: запас 2,2 раза. Садиться с размаху и прыгать на столе не стоит: запаса на это почти нет.</li>
           <li>Труба ножки 66 см, под ней регулируемая опора. Длина трубы ножки равна высоте тумбы минус 5 см. Опорами выставь верх рамы на 1,5 см выше тумбы.</li>
           <li>Задняя труба рамы отодвинута от края на 10 см. Туда встает струбцина мониторов. Под струбцину положи стальную пластину сверху и снизу, иначе ЛДСП продавит. Между столом и стеной оставь 2 см.</li>
           <li>Слева отсек под системный блок: ширина 25 см, высота 46 см.</li>
           <li>Надстройка 100 × 40 см стоит у правого конца, от стены. Это сварная рамка из трубы 20 × 20 с рейками под обеими полками: без реек полка из ЛДСП 16 мм длиной метр провисает. На каждую полку не больше 40 кг.</li>
           <li>Надстройку обязательно привинти к столешнице и притяни ее верх к стене двумя уголками. Без стены пустой стол можно опрокинуть на себя, если дернуть за верхнюю полку с силой около 20 кг.</li>
-          <li>Размер крыла теперь привязан к раме Б. До сварки проверь по месту: тумба не больше 42 × 42 см, от стены до кровати не меньше 105 см.</li>
+          <li>Размер крыла теперь привязан к раме Б. До сварки проверь по месту: тумба не шире 42 см и не глубже 41 см, от стены до кровати не меньше 105 см.</li>
           <li>Нажми на любую деталь надстройки: двигается, поворачивается и растягивается она вся сразу.</li>
+          <li>Блок розеток и выключатель — это врезки в столешницу. На столе с чертежа они уже стоят под надстройкой, в свой вариант добавь их кнопками «+ Розетки в стол» и «+ Выключатель». Нажми на врезку, впиши размер выреза из инструкции и подвинь на место: в списке появится, где резать. Если место плохое — над трубой рамы, над тумбой или ближе 5 см к краю — в списке под врезкой появится строка «ВНИМАНИЕ».</li>
           <li>Мониторы, системный блок, тумба и опоры ножек нарисованы для примерки, в список труб и ЛДСП они не входят. Опоры и весь крепеж перечислены на чертеже, в листе «Список деталей».</li>
         </ul>
       </section>
@@ -1433,9 +1440,10 @@ function label(text){
 let parts=[], selPart=null, showGhosts=true;
 const pmesh=new Map();
 // Оси стола: X — вдоль стены от двери к окну, Z — от стены в комнату, Y — от пола.
-// Чертеж, вариант 9: основная столешница 185 × 60, крыло 45 × 40 над тумбой, надстройка 100 × 40 у правого конца.
+// Чертеж, вариант 10: основная столешница 185 × 60, крыло 45 × 40 над тумбой, надстройка 100 × 40 у правого конца.
 // Подстолье из одинарной трубы 40 × 20: рама А на шести ножках и рама Б под крылом на двух, рамы стягиваются болтами.
 // Верх рамы на 1,5 см выше тумбы (72,5 см): под крылом остается место для крепежа, тумба ничего не держит.
+// Под стыком столешниц к передней трубе рамы А приварен уголок 100 × 63 × 8: на нем лежит край крыла.
 // Детали с общим полем g — одна группа: двигаются и растягиваются вместе.
 function design(){
   const P=[];let n=0,G=null;
@@ -1451,12 +1459,14 @@ function design(){
   // рама А: труба 40 × 20 на ребре, две длинные и четыре поперечины
   tube('Рама А: задняя','40x20','x',180,3,RY,10);
   tube('Рама А: передняя','40x20','x',180,3,RY,53);
-  [['левый торец',3],['у отсека',34],['у тумбы',136],['правый торец',181]].forEach(function(q){tube('Рама А: '+q[0],'40x20','z',41,q[1],RY,12);});
-  // ножки из той же трубы 40 × 20, широкой стороной вдоль стены: две пары слева, одна передняя у угла тумбы
-  // и одна задняя у правого торца. Перемычки у тумбы нет: место за тумбой открыто. Для ног 100 см.
+  [['левый торец',3],['у отсека',34],['у тумбы',143],['правый торец',181]].forEach(function(q){tube('Рама А: '+q[0],'40x20','z',41,q[1],RY,12);});
+  // ножки из той же трубы 40 × 20, широкой стороной вдоль стены: две пары слева, одна за тумбой
+  // (на одной линии с левой ножкой рамы Б) и одна задняя у правого торца. Перемычки у тумбы нет:
+  // место за тумбой открыто. Для ног 105 см.
   // Труба ножки 66 см, под ней регулируемая опора
-  const leg=function(name,x,z){tube(name,'40x20','y',LEG,x,FOOT,z);gear('Опора: '+name,4,2,FOOT,x,0,z,'#3a3d42');};
-  [[3,10],[3,53],[32,10],[32,53],[136,53],[179,10]].forEach(function(q,i){leg('Ножка А'+(i+1),q[0],q[1]);});
+  // ножка и ее опора — одна группа: двигаются вместе
+  const leg=function(name,x,z){const g0=G;G=name;tube(name,'40x20','y',LEG,x,FOOT,z);gear('Опора: '+name,4,2,FOOT,x,0,z,'#3a3d42');G=g0;};
+  [[3,10],[3,53],[32,10],[32,53],[143,53],[179,10]].forEach(function(q,i){leg('Ножка А'+(i+1),q[0],q[1]);});
   // нижние перемычки: две левые пары ножек связаны внизу, вдоль стены идет задняя перемычка
   [['левая',3],['у отсека',34]].forEach(function(q){tube('Перемычка: '+q[0],'40x20','z',41,q[1],LOW,12);});
   tube('Перемычка: задняя','40x20','x',143,36,LOW,10);
@@ -1470,6 +1480,11 @@ function design(){
   tube('Рама Б: перемычка','40x20','x',34,147,LOW,98);
   // правая нижняя перемычка: отдельная труба на двух болтах, от задней ножки рамы А до ножки рамы Б, под плечом
   tube('Перемычка: правая','40x20','z',85.5,183,LOW,12.25);
+  // уголок под стыком столешниц: широкая полка 10 см лежит под обеими плитами, узкая прижата к передней трубе рамы А.
+  // это стальная деталь, не труба: в список труб не попадает, видна всегда
+  G='Уголок стыка';
+  add({k:'gear',st:true,n:'Уголок стыка: полка',l:41,w:10,h:0.8,c:'#2a2d31',x:141,y:TOPY-0.8,z:55});
+  add({k:'gear',st:true,n:'Уголок стыка: стенка',l:41,w:0.8,h:5.5,c:'#2a2d31',x:141,y:TOPY-6.3,z:55});
   G='Отсек';                               // полки на 4 мм уже проема 25 см, иначе в сварную раму могут не войти
   panel('Полка отсека: нижняя',1.6,24.6,45,7.2,LOW,10);
   panel('Полка отсека: верхняя',1.6,24.6,45,7.2,LOW+48,10);
@@ -1492,7 +1507,10 @@ function design(){
   gear('Стойка мониторов',4,4,73,83,UP,5,'#2a2d31');
   G=null;
   gear('Системный блок',21,45,45,9,LOW+1.6,10,'#33373d');
-  gear('Тумба',40,40,71,141,0,56,'#d9d3c7');
+  gear('Тумба',40,40,71,141,0,57,'#d9d3c7');
+  // врезки в столешницу: место примерное, под надстройкой, над открытым местом за тумбой
+  add({k:'gear',cut:true,n:'Блок розеток',l:24,w:7,h:1,c:'#20242a',x:150,y:UP,z:22});
+  add({k:'gear',cut:true,n:'Выключатель',l:3,w:3,h:1,c:'#c9ced4',x:150,y:UP,z:34});
   return P;
 }
 function cleanPart(d){
@@ -1504,7 +1522,7 @@ function cleanPart(d){
     // наклон лежащей трубы в градусах: подкос. Плюс — труба поднимается в сторону роста координаты
     const tl=num(d.tilt,PLIM.tilt[0],PLIM.tilt[1],0);if(tl&&p.dir!=='y')p.tilt=tl;}
   else if(p.k==='panel'){p.t=THK.indexOf(Number(d.t))>=0?Number(d.t):1.6;p.o=d.o==='vx'||d.o==='vz'?d.o:'h';p.l=num(d.l,PLIM.l[0],PLIM.l[1],50);p.w=num(d.w,PLIM.w[0],PLIM.w[1],30);}
-  else if(p.k==='gear'){p.l=num(d.l,1,300,30);p.w=num(d.w,1,300,30);p.h=num(d.h,PLIM.h[0],PLIM.h[1],30);p.c=/^#[0-9a-f]{6}$/i.test(d.c||'')?d.c:'#1b1e23';}
+  else if(p.k==='gear'){const lo=d.cut||d.st?0.3:1;p.l=num(d.l,lo,300,30);p.w=num(d.w,lo,300,30);p.h=num(d.h,d.cut||d.st?0.3:PLIM.h[0],PLIM.h[1],30);p.c=/^#[0-9a-f]{6}$/i.test(d.c||'')?d.c:'#1b1e23';if(d.cut)p.cut=true;if(d.st)p.st=true;}
   else{p.t=THK.indexOf(Number(d.t))>=0?Number(d.t):2.5;p.L1=num(d.L1,PLIM.L1[0],PLIM.L1[1],180);p.L2=num(d.L2,PLIM.L2[0],PLIM.L2[1],100);
     p.D=Math.min(num(d.D,PLIM.D[0],PLIM.D[1],60),p.L1);p.mirror=!!d.mirror;}
   return p;
@@ -1567,7 +1585,7 @@ function placePart(p){
 }
 function rebuildParts(){
   pmesh.forEach(function(m){deskRoot.remove(m);free(m);});pmesh.clear();
-  parts.forEach(function(p){if(p.k==='gear'&&!showGhosts)return;const m=partMesh(p,0,0);pmesh.set(p.id,m);deskRoot.add(m);});
+  parts.forEach(function(p){if(p.k==='gear'&&!p.cut&&!p.st&&!showGhosts)return;const m=partMesh(p,0,0);pmesh.set(p.id,m);deskRoot.add(m);});
   updatePSel();renderPList();renderCut();requestRender();
 }
 // ---------- прилипание, повороты, отмена ----------
@@ -1685,7 +1703,7 @@ function undo(){
 function ptext(p){
   if(p.k==='tube')return p.s.replace('x','×')+' · '+fmt(p.len)+(p.tilt&&p.dir!=='y'?' · наклон '+fmt(Math.abs(p.tilt))+'°':'');
   if(p.k==='panel')return 'ЛДСП '+fmt(p.t*10)+' · '+fmt(p.l)+' × '+fmt(p.w);
-  if(p.k==='gear')return 'примерка · '+fmt(p.l)+' × '+fmt(p.w)+' × '+fmt(p.h);
+  if(p.k==='gear')return p.cut?'врезка · '+fmt(p.l)+' × '+fmt(p.w):(p.st?'сталь · ':'примерка · ')+fmt(p.l)+' × '+fmt(p.w)+' × '+fmt(p.h);
   return 'ЛДСП '+fmt(p.t*10)+' · '+fmt(p.L1)+' × '+fmt(Math.max(p.L2,p.D));
 }
 function renderPList(){
@@ -1721,7 +1739,36 @@ function cutText(){
   Object.keys(pan).forEach(function(t){
     out.push(t+' мм: '+grp(pan[t].sort(function(a,b){return b[0]*b[1]-a[0]*a[1];}),function(v){return fmt(v[0])+' × '+fmt(v[1])+' см';}));
   });
+  // врезки в столешницу: размер выреза и место от левого и заднего края самой большой столешницы
+  const cuts=parts.filter(function(p){return p.k==='gear'&&p.cut;});
+  if(cuts.length){
+    let ref=null;parts.forEach(function(p){if(p.k==='panel'&&p.o==='h'&&p.t>=2.2&&(!ref||p.l*p.w>ref.l*ref.w))ref=p;});
+    const x0=ref?ref.x:0,z0=ref?ref.z:0;
+    out.push('ВРЕЗКА В СТОЛЕШНИЦУ');
+    cuts.forEach(function(p){
+      out.push('  '+p.n+', вырез '+fmt(p.l)+' × '+fmt(p.w)+' см: от левого края '+fmt(p.x-x0)+' см, от заднего края '+fmt(p.z-z0)+' см');
+      const w=cutWarn(p);if(w.length)out.push('    ВНИМАНИЕ: '+w.join('; ')+'. Подвинь вырез.');
+    });
+  }
   return out.length?out.join('\n'):'Деталей нет.';
+}
+// Чем плохо место выреза: край плиты ближе 5 см, труба или уголок под плитой ближе 3 см, под вырезом тумба или техника,
+// сверху на этом месте стоит стойка. Корпус блока розеток уходит под столешницу примерно на 12 см.
+function cutWarn(p){
+  const w=[],cx=p.x+p.l/2,cz=p.z+p.w/2;let top=null;
+  parts.forEach(function(q){if(q.k==='panel'&&q.o==='h'&&q.t>=2.2&&cx>=q.x&&cx<=q.x+q.l&&cz>=q.z&&cz<=q.z+q.w)top=q;});
+  if(!top)return ['вырез стоит не на столешнице'];
+  if(p.x-top.x<5||top.x+top.l-(p.x+p.l)<5||p.z-top.z<5||top.z+top.w-(p.z+p.w)<5)w.push('до края столешницы меньше 5 см');
+  const near=function(q,s,m){return p.x<q.x+s.sx+m&&p.x+p.l>q.x-m&&p.z<q.z+s.sz+m&&p.z+p.w>q.z-m;};
+  parts.forEach(function(q){
+    if(q===p||q.k==='panel'||q.k==='ltop'||(q.k==='gear'&&q.cut))return;
+    const s=psize(q),under=q.y<top.y+0.1&&q.y+s.sy>top.y-12,above=q.y>=top.y+top.t-0.1&&q.y<top.y+top.t+1.5;
+    const steel=q.k==='tube'||q.st;
+    if(steel&&under&&near(q,s,3))w.push('до детали «'+q.n+'» под столешницей меньше 3 см');
+    else if(!steel&&under&&near(q,s,0))w.push('под вырезом «'+q.n+'», корпус блока в нее упрется');
+    else if(q.k==='tube'&&above&&near(q,s,3))w.push('на этом месте стоит «'+q.n+'»');
+  });
+  return w;
 }
 function renderCut(){$('cut').textContent=cutText();}
 function opt(id,text,opts,val){return '<label class="f" for="pf-'+id+'"><span>'+text+'</span><select id="pf-'+id+'" data-pf="'+id+'">'+
@@ -1750,8 +1797,10 @@ function renderPSel(){
     h+='<div class="grid">'+pfield('l','Длина',p.l,NUMH)+pfield('w','Ширина',p.w,NUMH)+opt('t','Толщина, мм',thk,p.t)+
        opt('o','Как стоит',[['h','лежит'],['vx','стоит вдоль стены'],['vz','стоит поперек']],p.o)+'</div>';
   }else if(p.k==='gear'){
-    h+='<div class="grid3">'+pfield('l','Вдоль стены',p.l,NUMH)+pfield('w','От стены',p.w,NUMH)+pfield('h','Высота',p.h,NUMH)+'</div>'+
-       '<p class="small">Это техника или мебель для примерки. В список покупок она не попадает.</p>';
+    h+=p.cut?'<div class="grid">'+pfield('l','Вырез вдоль стены',p.l,NUMH)+pfield('w','Вырез от стены',p.w,NUMH)+'</div>'+
+       '<p class="small">Это врезка в столешницу. Впиши размер выреза из инструкции и подвинь на нужное место. Размер и место попадут в список.</p>'
+      :'<div class="grid3">'+pfield('l','Вдоль стены',p.l,NUMH)+pfield('w','От стены',p.w,NUMH)+pfield('h','Высота',p.h,NUMH)+'</div>'+
+       '<p class="small">'+(p.st?'Это стальная деталь рамы, не труба. В список труб она не попадает: ее размеры есть на чертеже.':'Это техника или мебель для примерки. В список покупок она не попадает.')+'</p>';
   }else{
     h+='<div class="grid">'+pfield('L1','Длина вдоль стены',p.L1,NUMH)+pfield('L2','Длина крыла',p.L2,NUMH)+pfield('D','Глубина',p.D,NUMH)+opt('t','Толщина, мм',thk,p.t)+'</div>';
   }
@@ -1816,7 +1865,7 @@ function fitRoom(it,loose){
 // стол в комнате — это те же детали из конструктора, сдвинутые так, чтобы центр стола был в нуле
 function buildDesk(g){
   const bb=bbox(),ox=-(bb.x0+bb.x1)/2,oz=-(bb.z0+bb.z1)/2;
-  parts.forEach(function(p){if(p.k==='gear'&&!showGhosts)return;g.add(partMesh(p,ox,oz));});
+  parts.forEach(function(p){if(p.k==='gear'&&!p.cut&&!p.st&&!showGhosts)return;g.add(partMesh(p,ox,oz));});
   return bb.y1;
 }
 function build(it){
@@ -2146,6 +2195,15 @@ $('plist').addEventListener('click',function(e){const b=e.target.closest('button
 $('addTube').addEventListener('click',function(){addPart({k:'tube',n:'Труба',s:'40x20',dir:'x',len:60});});
 $('addPanel').addEventListener('click',function(){addPart({k:'panel',n:'Панель',t:1.6,o:'h',l:60,w:30});});
 $('addGear').addEventListener('click',function(){addPart({k:'gear',n:'Предмет',l:30,w:30,h:30});});
+// врезка ставится сразу на столешницу: в зону под надстройкой, где под плитой нет труб рамы
+function topAt(x,z){let y=0;parts.forEach(function(p){if(p.k==='panel'&&p.o==='h'&&p.t>=2.2&&x>=p.x&&x<=p.x+p.l&&z>=p.z&&z<=p.z+p.w)y=Math.max(y,p.y+p.t);});return y||75;}
+function addCut(n,l,w,x,z,c){
+  const k=parts.filter(function(q){return q.k==='gear'&&q.cut&&q.n===n;}).length;if(l>w)z+=k*(w+2);else x+=k*(l+2);
+  const p=cleanPart({id:'p'+Date.now().toString(36)+Math.floor(Math.random()*1296).toString(36),k:'gear',cut:true,n:n,l:l,w:w,h:1,c:c,x:x,y:topAt(x+l/2,z+w/2),z:z});
+  parts.push(p);commitParts();rebuildParts();selectPart(p.id);
+}
+$('addSock').addEventListener('click',function(){addCut('Блок розеток',24,7,150,22,'#20242a');});
+$('addSwitch').addEventListener('click',function(){addCut('Выключатель',3,3,150,34,'#c9ced4');});
 $('psel').addEventListener('change',function(e){
   if(e.target.id==='pf-step'){nstep=Number(e.target.value)||1;return;}
   if(e.target.id==='pf-grp'){groupOn=e.target.checked;renderPSel();updatePSel();requestRender();return;}
@@ -2161,7 +2219,9 @@ $('psel').addEventListener('change',function(e){
   else if(f==='dir'){if(v==='x'||v==='y'||v==='z')p.dir=v;}
   else if(f==='o'){if(v==='h'||v==='vx'||v==='vz')p.o=v;}
   else if(f==='t'){if(THK.indexOf(Number(v))>=0)p.t=Number(v);}
-  else if(PLIM[f]){const raw=String(v).replace(',','.').trim();if(raw!=='')p[f]=num(raw,PLIM[f][0],PLIM[f][1],p[f]);}
+  else if(PLIM[f]){const raw=String(v).replace(',','.').trim();
+    const lo=p.k==='gear'&&(p.cut||p.st)&&(f==='l'||f==='w'||f==='h')?0.3:PLIM[f][0];
+    if(raw!=='')p[f]=num(raw,lo,PLIM[f][1],p[f]);}
   if(p.k==='ltop')p.D=Math.min(p.D,p.L1);
   commitParts();rebuildParts();renderPSel();
 });
@@ -2202,6 +2262,7 @@ $('pundo').addEventListener('click',undo);
   ['floor','up'].forEach(function(k){const b=$('dm-'+k),on=(k==='up')===dragUp;b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on));});
 });});
 $('cutCopy').addEventListener('click',function(){copyText(cutText(),$('cutCopy'),$('cutOut'),'Скопировать список');});
+$('modelCopy').addEventListener('click',function(){copyText('Модель стола для Claude:\n'+JSON.stringify(parts),$('modelCopy'),$('cutOut'),'Скопировать модель');});
 $('ghosts').addEventListener('change',function(){showGhosts=$('ghosts').checked;rebuildParts();});
 $('pmirror').addEventListener('click',function(){
   const bb=bbox();
